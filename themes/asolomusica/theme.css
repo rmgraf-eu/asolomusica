@@ -515,3 +515,27 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .entry-content .am-logo img{width:100%;max-width:300px;aspect-ratio:1/1;object-fit:cover;object-position:center 52%;margin-inline:auto;border-radius:var(--radius)}
 @media (max-width:781px){.entry-content .am-logo img{max-width:220px}}
 @media (max-width:781px){.entry-content .am-dark{padding:28px 22px}.entry-content .am-card{padding:22px}}
+/* Altri elementi delle pagine (pattern Asolo Musica) */
+.entry-content .am-intro-solo>*+*{margin-top:.9em}
+.entry-content .am-wide-photo img{width:100%;aspect-ratio:16/5;object-fit:cover;border-radius:var(--radius)}
+.entry-content .am-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px 30px}
+.entry-content .am-people>*+*{margin-top:0}
+.entry-content .am-person{border-top:1px solid var(--line);padding-top:12px}
+.entry-content .am-person>*+*{margin-top:.2em}
+.entry-content .am-role{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.entry-content .am-name{font-family:var(--serif);font-size:1.3rem;line-height:1.3;color:var(--ink)}
+.entry-content .am-docs{list-style:none;padding:0}
+.entry-content .am-docs li+li{margin-top:0}
+.entry-content .am-docs a{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.entry-content .am-docs a::before{content:"PDF";flex:none;font-size:.62rem;letter-spacing:.1em;font-weight:600;color:#fff;background:var(--bordeaux);border-radius:4px;padding:3px 6px}
+.entry-content .am-docs a:hover{color:var(--bordeaux)}
+.entry-content .am-price{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;text-align:center}
+.entry-content .am-price-num{font-family:var(--serif);font-size:2.6rem;line-height:1;color:var(--bordeaux)}
+.entry-content .am-price-num+p{margin-top:.5em;font-size:.92rem;color:var(--muted)}
+.entry-content .am-concert{height:auto}
+.entry-content .am-concert+.am-concert{margin-top:16px}
+.entry-content .am-concert h3{font-size:1.6rem}
+.entry-content .am-money td:nth-child(2){white-space:nowrap}
+.entry-content .am-money td:last-child,.entry-content .am-money th:last-child{text-align:left}
+.entry-content .am-money td:nth-child(2),.entry-content .am-money th:nth-child(2){text-align:right}
+.entry-content .am-money table{table-layout:auto}
