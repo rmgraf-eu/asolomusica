@@ -2,6 +2,7 @@
 # Il nome del file è lo slug della pagina (es. artbonus.html → /artbonus/).
 # Aggiorna solo pagine che esistono già; prima salva una copia del contenuto
 # precedente sul server (~/backup-pagine) e WordPress crea anche una revisione.
+# Se la prima riga è <!-- am:template nome-file.php --> imposta anche il modello di pagina.
 # Usa gli stessi segreti di "Pubblica sullo staging".
 
 name: Aggiorna pagine sullo staging
@@ -80,7 +81,9 @@ jobs:
               continue
             fi
             $SSH "mkdir -p ~/backup-pagine && cd '$SG_ROOT' && wp post get $id --field=post_content > ~/backup-pagine/$slug-$STAMP.html"
-            $SSH "cd '$SG_ROOT' && wp post update $id -" < "$f" || { echo "::error::Aggiornamento fallito: $slug"; fail=1; continue; }
+            tpl=$(head -n1 "$f" | sed -n 's/^<!-- am:template \([a-z0-9._-]*\) -->$/\1/p')
+            sed '1{/^<!-- am:template /d}' "$f" | $SSH "cd '$SG_ROOT' && wp post update $id -" || { echo "::error::Aggiornamento fallito: $slug"; fail=1; continue; }
+            if [ -n "$tpl" ]; then $SSH -n "cd '$SG_ROOT' && wp post meta update $id _wp_page_template '$tpl'" && echo "Modello di pagina: $tpl"; fi
             echo "Aggiornata: $slug (ID $id). Copia precedente: ~/backup-pagine/$slug-$STAMP.html"
           done 3< files.txt
           $SSH "cd '$SG_ROOT' && (wp cache flush >/dev/null 2>&1; wp sg purge >/dev/null 2>&1; true)"

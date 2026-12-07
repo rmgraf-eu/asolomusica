@@ -172,6 +172,10 @@ pages["incontri-asolani-2026"] = doc(
     contact_box("Prevendite e prenotazioni", "Per biglietti, prenotazioni e informazioni sul festival scrivici o chiamaci."),
 )
 
+# ------------------------------------------------------------------ Calendario
+# Nessun contenuto: il modello "Calendario concerti" mostra tutti i concerti con i filtri.
+pages["calendario"] = "<!-- am:template template-calendario.php -->\n"
+
 # ------------------------------------------------------------------ Pattern del tema
 patterns = {
     "apertura": intro("Occhiello", "Titolo della pagina", "Una frase introduttiva che spiega in breve di cosa parla la pagina.",

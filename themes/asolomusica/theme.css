@@ -316,7 +316,7 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .entry-content h2{font-size:clamp(1.9rem,3vw,2.5rem);margin-top:1.6em;color:var(--ink)}
 .entry-content h3{font-size:1.7rem;margin-top:1.4em;color:var(--ink)}
 .entry-content h4{font-size:1.35rem;margin-top:1.2em;color:var(--ink)}
-.entry-content a{color:var(--bordeaux);text-decoration:underline;text-underline-offset:3px}
+.entry-content a:not(.btn):not(.icon-btn):not(.wp-block-button__link){color:var(--bordeaux);text-decoration:underline;text-underline-offset:3px}
 .entry-content a.btn,.entry-content .vc_btn3{text-decoration:none}
 .entry-content ul,.entry-content ol{padding-left:1.3em}
 .entry-content li+li{margin-top:.35em}
@@ -548,3 +548,14 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .entry-content .am-lead{margin-top:.9em}
 .entry-content .am-intro+*,.entry-content .am-intro-solo+*{margin-top:3rem}
 .entry-content .am-card .wp-block-buttons,.entry-content .am-dark .wp-block-buttons{margin-top:1.5rem}
+/* Elenchi di concerti del plugin dentro le pagine: niente stili del testo */
+.entry-content .events ul{padding-left:0;list-style:none}
+.entry-content .events li+li{margin-top:0}
+.entry-content .events a:not(.btn){color:inherit;text-decoration:none}
+.entry-content .events h3{margin-top:0;font-size:1.5rem}
+.entry-content .events .event-body>*+*{margin-top:.35em}
+.events .event-meta li{display:inline-flex;align-items:center;gap:6px;line-height:1.3}
+.events .event-meta .ico{flex:none}
+/* Locandina visibile anche nella vista a elenco */
+.events[data-view="list"] .ac-thumb{display:block;margin-top:12px}
+.events[data-view="list"] .event-date{display:flex;flex-direction:column;align-items:center;text-align:center}
