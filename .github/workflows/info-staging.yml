@@ -86,7 +86,7 @@ jobs:
         run: |
           SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
           O=$(printf '%s' "$OPZ" | tr -cd 'a-z0-9_-')
-          $SSH "cd '$SG_ROOT' && wp db query \"SELECT option_name, LEFT(REPLACE(REPLACE(option_value,'\\n',' '),'\\r',' '),600) AS valore FROM \$(wp db prefix)options WHERE option_name LIKE '%$O%' AND option_name NOT LIKE '%transient%' LIMIT 20\"" 2>&1
+          $SSH "cd '$SG_ROOT' && wp eval 'global \$wpdb; foreach (\$wpdb->get_results(\$wpdb->prepare(\"SELECT option_name, option_value FROM {\$wpdb->options} WHERE option_name LIKE %s AND option_name NOT LIKE %s LIMIT 20\", \"%$O%\", \"%transient%\")) as \$r) { echo \$r->option_name, \" = \", substr(preg_replace(\"/\\\\s+/\", \" \", \$r->option_value), 0, 700), PHP_EOL; }'" 2>&1
       - name: Controlla una pagina
         if: github.event.inputs.pagina != ''
         env:
