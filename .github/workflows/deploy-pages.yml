@@ -72,7 +72,12 @@ jobs:
             slug=$(basename "$f" .html)
             case "$slug" in *[!a-z0-9-]*) echo "::error::Nome file non valido: $f"; fail=1; continue;; esac
             id=$($SSH "cd '$SG_ROOT' && wp post list --post_type=page --name='$slug' --post_status=any --field=ID --format=ids" | tr -d '[:space:]')
-            if [ -z "$id" ]; then echo "::warning::Nessuna pagina con slug '$slug' sullo staging: saltata."; continue; fi
+            if [ -z "$id" ]; then
+              echo "::warning::Nessuna pagina con slug '$slug' sullo staging: saltata."
+              echo "WP-CLI: $($SSH "cd '$SG_ROOT' && wp cli version" 2>&1 | head -1)"
+              echo "Pagine simili:"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status --format=csv" 2>&1 | grep -i "${slug:0:5}\|error" | head -10
+              continue
+            fi
             $SSH "mkdir -p ~/backup-pagine && cd '$SG_ROOT' && wp post get $id --field=post_content > ~/backup-pagine/$slug-$STAMP.html"
             $SSH "cd '$SG_ROOT' && wp post update $id -" < "$f" || { echo "::error::Aggiornamento fallito: $slug"; fail=1; continue; }
             echo "Aggiornata: $slug (ID $id). Copia precedente: ~/backup-pagine/$slug-$STAMP.html"
