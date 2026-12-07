@@ -602,3 +602,5 @@ a.cal-month:hover{border-color:var(--gold)}
 .entry-content .am-legal h3{font-size:1.35rem;margin-top:2em;padding-top:1.2em;border-top:1px solid var(--line)}
 .entry-content .am-legal ul{list-style:none;padding-left:0}
 .entry-content .am-legal li{padding-left:1.2em;text-indent:-1.2em}
+.entry-content .am-new,.entry-content .am-new-p{background:#fff3c4;box-shadow:0 0 0 2px #fff3c4}
+.entry-content .am-draft-note{background:#fff3c4;border:1px solid #e9cf6b;border-radius:var(--radius);padding:16px 20px;font-size:.92rem}
