@@ -1,0 +1,18 @@
+# Menu del sito. Formato: una riga per voce.
+#   [Nome del menu] posizione-del-tema   → inizia un menu (lo ricrea da zero)
+#   page | slug-della-pagina | Etichetta (vuota = titolo della pagina)
+#   link | https://indirizzo | Etichetta
+[Footer · Esplora] footer1
+page | calendario | Calendario concerti
+page | incontri-asolani-2026 | Incontri Asolani
+page | lo-squero | Lo Squero
+page | chiesa-di-san-gottardo | Chiesa di San Gottardo
+link | https://www.festivalorganistico.com/ | Festival Organistico
+link | https://www.boxol.it/AsoloMusica/it | Biglietteria online
+
+[Footer · Associazione] footer2
+page | chi-siamo | Chi siamo
+page | art-bonus | Sostienici con Art Bonus
+page | trasparenza-2-2 | Trasparenza
+page | contatti | Contatti
+page | privacy | Privacy
