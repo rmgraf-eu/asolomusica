@@ -103,7 +103,7 @@ jobs:
         if: env.HAS_KEY == 'true' && env.SG_USER != ''
         run: |
           SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
-          $SSH "cd '$SG_ROOT' && wp theme list --fields=name,status,version --format=csv | grep -i asolo; wp plugin list --fields=name,status,version --format=csv | grep -iE 'asolo|recupera'; (wp sg purge 2>&1 | tail -1); (wp cache flush 2>&1 | tail -1); wp transient delete --all >/dev/null 2>&1; true"
+          $SSH "cd '$SG_ROOT' && wp theme list --fields=name,status,version --format=csv | grep -i asolo; wp plugin list --fields=name,status,version --format=csv | grep -iE 'asolo|recupera'; (wp cache flush 2>&1 | tail -1); wp transient delete --all >/dev/null 2>&1; true"
       - name: Pulisci la chiave
         if: always()
         run: rm -f ~/.ssh/sg
