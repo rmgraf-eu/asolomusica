@@ -21,6 +21,10 @@ on:
         description: 'ID di una pagina BeTheme da convertire in HTML e mostrare (facoltativo)'
         required: false
         default: ''
+      opzioni:
+        description: 'Parte del nome di opzioni WordPress da mostrare (facoltativo, sola lettura)'
+        required: false
+        default: ''
       trova:
         description: 'Testo da cercare nella pagina controllata (facoltativo)'
         required: false
@@ -75,6 +79,14 @@ jobs:
           $SSH "cd '$SG_ROOT' && wp eval 'require_once WP_PLUGIN_DIR . \"/recupera-pagine-betheme/includes/admin.php\"; \$log=[]; echo rp_mfn_convert(rp_mfn_data($ID), \$log);'" | base64 -w0
           echo
           echo '----- FINE HTML -----'
+      - name: Opzioni WordPress
+        if: github.event.inputs.opzioni != ''
+        env:
+          OPZ: ${{ github.event.inputs.opzioni }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          O=$(printf '%s' "$OPZ" | tr -cd 'a-z0-9_-')
+          $SSH "cd '$SG_ROOT' && wp db query \"SELECT option_name, LEFT(REPLACE(REPLACE(option_value,'\\n',' '),'\\r',' '),600) AS valore FROM \$(wp db prefix)options WHERE option_name LIKE '%$O%' AND option_name NOT LIKE '%transient%' LIMIT 20\"" 2>&1
       - name: Controlla una pagina
         if: github.event.inputs.pagina != ''
         env:
