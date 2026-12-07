@@ -49,7 +49,7 @@ jobs:
         run: |
           SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
           P=$(printf '%s' "$PAGINA" | tr -cd 'a-zA-Z0-9/_.?=&%-')
-          $SSH "curl -s -k -o /tmp/am-check.html -w 'HTTP %{http_code} · %{size_download} byte · %{time_total}s\n' --resolve staging2.asolomusica.com:443:127.0.0.1 'https://staging2.asolomusica.com$P'; echo 'Errori PHP:'; grep -c -iE 'fatal error|critical error|errore critico' /tmp/am-check.html; echo 'Elementi trovati:'; grep -o -E 'class=\"(cal-filters|cal-month[^\"]*|chip[^\"]*|event reveal[^\"]*|cal-result|events-empty)\"' /tmp/am-check.html | sort | uniq -c | head -20; grep -o -E '<strong>[0-9]+</strong> concert[io][^<]*' /tmp/am-check.html | head -2; rm -f /tmp/am-check.html"
+          $SSH "curl -s -k -o /tmp/am-check.html -w 'HTTP %{http_code} · %{size_download} byte · %{time_total}s\n' --resolve staging2.asolomusica.com:443:35.214.193.120 'https://staging2.asolomusica.com$P'; echo 'Errori PHP:'; grep -c -iE 'fatal error|critical error|errore critico' /tmp/am-check.html; echo 'Elementi trovati:'; grep -o -E 'class=\"(cal-filters|cal-month[^\"]*|chip[^\"]*|event reveal[^\"]*|cal-result|events-empty)\"' /tmp/am-check.html | sort | uniq -c | head -20; grep -o -E '<strong>[0-9]+</strong> concert[io][^<]*' /tmp/am-check.html | head -2; rm -f /tmp/am-check.html"
       - name: Pulisci la chiave
         if: always()
         run: rm -f ~/.ssh/sg
