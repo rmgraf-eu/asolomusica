@@ -9,6 +9,10 @@ on:
         description: 'Parola da cercare nei luoghi e nelle pagine (facoltativa)'
         required: false
         default: ''
+      pagina:
+        description: 'Percorso di una pagina da controllare (es. /calendario/?anno=2025)'
+        required: false
+        default: ''
 
 jobs:
   info:
@@ -38,6 +42,14 @@ jobs:
           echo "== Rassegne"; $SSH "cd '$SG_ROOT' && wp term list ac_rassegna --fields=term_id,slug,name,count --format=csv" 2>&1
           echo "== Luoghi (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp term list ac_luogo --fields=term_id,slug,name,count --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -40
           echo "== Pagine (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status,page_template --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -60
+      - name: Controlla una pagina
+        if: github.event.inputs.pagina != ''
+        env:
+          PAGINA: ${{ github.event.inputs.pagina }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          P=$(printf '%s' "$PAGINA" | tr -cd 'a-zA-Z0-9/_.?=&%-')
+          $SSH "curl -s -k -o /tmp/am-check.html -w 'HTTP %{http_code} · %{size_download} byte · %{time_total}s\n' --resolve staging2.asolomusica.com:443:127.0.0.1 'https://staging2.asolomusica.com$P'; echo 'Errori PHP:'; grep -c -iE 'fatal error|critical error|errore critico' /tmp/am-check.html; echo 'Elementi trovati:'; grep -o -E 'class=\"(cal-filters|cal-month[^\"]*|chip[^\"]*|event reveal[^\"]*|cal-result|events-empty)\"' /tmp/am-check.html | sort | uniq -c | head -20; grep -o -E '<strong>[0-9]+</strong> concert[io][^<]*' /tmp/am-check.html | head -2; rm -f /tmp/am-check.html"
       - name: Pulisci la chiave
         if: always()
         run: rm -f ~/.ssh/sg
