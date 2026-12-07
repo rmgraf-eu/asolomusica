@@ -518,7 +518,9 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 /* Altri elementi delle pagine (pattern Asolo Musica) */
 .entry-content .am-intro-solo>*+*{margin-top:.9em}
 .entry-content .am-wide-photo img{width:100%;aspect-ratio:16/5;object-fit:cover;border-radius:var(--radius)}
-.entry-content .am-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px 30px}
+.entry-content .am-people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 30px}
+@media (max-width:900px){.entry-content .am-people{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.entry-content .am-people{grid-template-columns:1fr}}
 .entry-content .am-people>*+*{margin-top:0}
 .entry-content .am-person{border-top:1px solid var(--line);padding-top:12px}
 .entry-content .am-person>*+*{margin-top:.2em}
