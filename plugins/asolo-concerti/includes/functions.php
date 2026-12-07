@@ -213,7 +213,8 @@ function ac_luogo_data( $term ) {
 	$city = (string) get_term_meta( $id, 'ac_citta', true );
 	$maps = (string) get_term_meta( $id, 'ac_maps', true );
 	$full = trim( $ind . ( $city ? ', ' . $city : '' ), ', ' );
-	if ( ! $maps && $full ) $maps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $term->name . ', ' . $full );
+	// Senza indirizzo si usa il nome del luogo (di solito contiene già chiesa e paese).
+	if ( ! $maps ) $maps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $full ? $term->name . ', ' . $full : $term->name );
 	$img  = (int) get_term_meta( $id, 'ac_img', true );
 	$link = get_term_link( $term );
 	return array(

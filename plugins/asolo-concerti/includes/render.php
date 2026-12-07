@@ -267,8 +267,10 @@ function ac_render_venue( $l, $map = true ) {
 	echo '<h2 class="ac-block-title">' . esc_html( $l['nome'] ) . '</h2>';
 	if ( $l['completo'] ) echo '<p class="ac-venue-address">' . ac_icon( 'pin' ) . ' ' . esc_html( $l['completo'] ) . '</p>'; // phpcs:ignore
 	if ( $l['arrivo'] ) echo '<p class="ac-venue-howto"><strong>Come arrivare:</strong> ' . esc_html( $l['arrivo'] ) . '</p>';
-	if ( $map && $l['completo'] ) {
-		echo '<div class="ac-map"><iframe title="Mappa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' . rawurlencode( $l['nome'] . ', ' . $l['completo'] ) . '&output=embed"></iframe></div>';
+	if ( $map ) {
+		// Con l'indirizzo la mappa è precisa; senza, Google cerca il nome del luogo.
+		$q = $l['completo'] ? $l['nome'] . ', ' . $l['completo'] : $l['nome'];
+		echo '<div class="ac-map"><iframe title="Mappa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' . rawurlencode( $q ) . '&output=embed"></iframe></div>';
 	}
 	if ( $l['maps'] ) echo '<p><a class="link-arrow" href="' . esc_url( $l['maps'] ) . '" target="_blank" rel="noopener">Indicazioni stradali →</a></p>';
 	echo '</section>';
