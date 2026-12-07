@@ -184,7 +184,7 @@ function am_calendar_page() {
 				<?php if ( $f['mese'] ) : ?><input type="hidden" name="mese" value="<?php echo esc_attr( $f['mese'] ); ?>"><?php endif; ?>
 				<?php if ( $rassegne ) : ?>
 				<label class="cal-select"><span class="cal-label">Rassegna</span>
-					<select name="rassegna" onchange="this.form.submit()">
+					<select name="rassegna">
 						<option value="">Tutte le rassegne</option>
 						<?php foreach ( $rassegne as $t ) : ?><option value="<?php echo esc_attr( $t->slug ); ?>"<?php selected( $f['rassegna'], $t->slug ); ?>><?php echo esc_html( $t->name ); ?></option><?php endforeach; ?>
 					</select>
@@ -192,7 +192,7 @@ function am_calendar_page() {
 				<?php endif; ?>
 				<?php if ( $luoghi ) : ?>
 				<label class="cal-select"><span class="cal-label">Luogo</span>
-					<select name="luogo" onchange="this.form.submit()">
+					<select name="luogo">
 						<option value="">Tutti i luoghi</option>
 						<?php foreach ( $luoghi as $t ) : ?><option value="<?php echo esc_attr( $t->slug ); ?>"<?php selected( $f['luogo'], $t->slug ); ?>><?php echo esc_html( $t->name ); ?></option><?php endforeach; ?>
 					</select>
@@ -211,3 +211,10 @@ function am_calendar_page() {
 	</div>
 	<?php
 }
+
+/* Script dei filtri senza ricaricamento, solo sulla pagina del calendario. */
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! is_page_template( 'template-calendario.php' ) ) return;
+	$js = AM_DIR . '/am-cal.js';
+	wp_enqueue_script( 'am-cal', AM_URI . '/am-cal.js', array(), AM_VERSION . '.' . ( file_exists( $js ) ? filemtime( $js ) : 0 ), true );
+} );

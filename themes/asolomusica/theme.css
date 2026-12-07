@@ -588,3 +588,7 @@ a.cal-month:hover{border-color:var(--gold)}
   .cal-chips{flex-wrap:nowrap}
   .cal-selects{grid-template-columns:1fr}
 }
+.cal{transition:opacity .2s}
+.cal.is-loading{opacity:.45;pointer-events:none}
+.cal.is-loading .cal-filters{opacity:1}
+.cal-result:focus{outline:none}
