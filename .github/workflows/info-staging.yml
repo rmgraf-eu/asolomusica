@@ -17,6 +17,10 @@ on:
         description: 'ID di un contenuto da esaminare (facoltativo)'
         required: false
         default: ''
+      betheme:
+        description: 'ID di una pagina BeTheme da convertire in HTML e mostrare (facoltativo)'
+        required: false
+        default: ''
       trova:
         description: 'Testo da cercare nella pagina controllata (facoltativo)'
         required: false
@@ -59,6 +63,17 @@ jobs:
           SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
           ID=$(printf '%s' "$PID" | tr -cd '0-9')
           $SSH "cd '$SG_ROOT' && wp eval '\$p=get_post($ID); echo \"Titolo: \".\$p->post_title.\"\\nContenuto: \".strlen(\$p->post_content).\" caratteri\\nBeTheme: \".strlen((string)get_post_meta($ID,\"mfn-page-items\",true)).\" caratteri\\nInizio: \".substr(wp_strip_all_tags(\$p->post_content),0,300).\"\\nShortcode: \".implode(\",\",array_unique(preg_match_all(\"/\\\\[([a-z_]+)/\",\$p->post_content,\$m)?\$m[1]:[])).\"\\n\";'"
+      - name: Contenuto BeTheme in HTML
+        if: github.event.inputs.betheme != ''
+        env:
+          BID: ${{ github.event.inputs.betheme }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          ID=$(printf '%s' "$BID" | tr -cd '0-9')
+          echo '----- INIZIO HTML -----'
+          $SSH "cd '$SG_ROOT' && wp eval 'require_once WP_PLUGIN_DIR . \"/recupera-pagine-betheme/includes/admin.php\"; \$log=[]; echo rp_mfn_convert(rp_mfn_data($ID), \$log);'" | base64 -w0
+          echo
+          echo '----- FINE HTML -----'
       - name: Controlla una pagina
         if: github.event.inputs.pagina != ''
         env:
