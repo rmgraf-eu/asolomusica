@@ -13,6 +13,10 @@ on:
         description: 'Percorso di una pagina da controllare (es. /calendario/?anno=2025)'
         required: false
         default: ''
+      post:
+        description: 'ID di un contenuto da esaminare (facoltativo)'
+        required: false
+        default: ''
       trova:
         description: 'Testo da cercare nella pagina controllata (facoltativo)'
         required: false
@@ -47,6 +51,14 @@ jobs:
           echo "== Luoghi (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp term list ac_luogo --fields=term_id,slug,name,count --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -40
           echo "== Luoghi senza indirizzo"; $SSH "cd '$SG_ROOT' && wp eval '\$t=get_terms([\"taxonomy\"=>\"ac_luogo\",\"hide_empty\"=>false]); \$n=0; \$u=0; foreach(\$t as \$x){ if(!get_term_meta(\$x->term_id,\"ac_indirizzo\",true)){ \$n++; if(\$x->count) \$u++; } } echo count(\$t).\" luoghi, \".\$n.\" senza indirizzo (\".\$u.\" con concerti)\";'" 2>&1; echo
           echo "== Pagine (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status,page_template --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -60
+      - name: Esamina un contenuto
+        if: github.event.inputs.post != ''
+        env:
+          PID: ${{ github.event.inputs.post }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          ID=$(printf '%s' "$PID" | tr -cd '0-9')
+          $SSH "cd '$SG_ROOT' && wp eval '\$p=get_post($ID); echo \"Titolo: \".\$p->post_title.\"\\nContenuto: \".strlen(\$p->post_content).\" caratteri\\nBeTheme: \".strlen((string)get_post_meta($ID,\"mfn-page-items\",true)).\" caratteri\\nInizio: \".substr(wp_strip_all_tags(\$p->post_content),0,300).\"\\nShortcode: \".implode(\",\",array_unique(preg_match_all(\"/\\\\[([a-z_]+)/\",\$p->post_content,\$m)?\$m[1]:[])).\"\\n\";'"
       - name: Controlla una pagina
         if: github.event.inputs.pagina != ''
         env:
