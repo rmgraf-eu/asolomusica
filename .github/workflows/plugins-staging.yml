@@ -1,0 +1,52 @@
+# Attiva o disattiva plugin sullo STAGING (solo a mano, da Actions → Run workflow).
+# Non elimina mai i plugin.
+name: Plugin dello staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      disattiva:
+        description: 'Plugin da disattivare (nomi delle cartelle, separati da spazio)'
+        required: false
+        default: ''
+      attiva:
+        description: 'Plugin da attivare (nomi delle cartelle, separati da spazio)'
+        required: false
+        default: ''
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    env:
+      SG_HOST: ${{ vars.SG_HOST || 'esm19.siteground.biz' }}
+      SG_PORT: ${{ vars.SG_PORT || '18765' }}
+      SG_ROOT: ${{ vars.SG_STAGING_ROOT || '/home/customer/www/staging2.asolomusica.com/public_html' }}
+      SG_USER: ${{ secrets.SG_SSH_USER }}
+    steps:
+      - name: Prepara la chiave SSH
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          PASS_TRIM="$(printf '%s' "$PASS" | tr -d '\r\n')"
+          if [ -n "$PASS" ]; then ssh-keygen -q -p -P "$PASS_TRIM" -N "" -f ~/.ssh/sg >/dev/null 2>&1 || ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$SG_PORT" "$SG_HOST" > ~/.ssh/known_hosts 2>/dev/null
+      - name: Aggiorna i plugin
+        env:
+          OFF: ${{ github.event.inputs.disattiva }}
+          ON: ${{ github.event.inputs.attiva }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          OFF=$(printf '%s' "$OFF" | tr -cd 'a-z0-9 _-'); ON=$(printf '%s' "$ON" | tr -cd 'a-z0-9 _-')
+          [ -n "$OFF" ] && $SSH "cd '$SG_ROOT' && wp plugin deactivate $OFF"
+          [ -n "$ON" ] && $SSH "cd '$SG_ROOT' && wp plugin activate $ON"
+          echo "== Plugin attivi"; $SSH "cd '$SG_ROOT' && wp plugin list --status=active --fields=name,version --format=csv; wp cache flush >/dev/null 2>&1; true"
+      - name: Pulisci la chiave
+        if: always()
+        run: rm -f ~/.ssh/sg
