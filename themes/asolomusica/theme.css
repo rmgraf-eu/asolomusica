@@ -604,3 +604,23 @@ a.cal-month:hover{border-color:var(--gold)}
 .entry-content .am-legal li{padding-left:1.2em;text-indent:-1.2em}
 .entry-content .am-new,.entry-content .am-new-p{background:#fff3c4;box-shadow:0 0 0 2px #fff3c4}
 .entry-content .am-draft-note{background:#fff3c4;border:1px solid #e9cf6b;border-radius:var(--radius);padding:16px 20px;font-size:.92rem}
+/* Contatti e moduli (Contact Form 7) */
+.entry-content .am-contact{align-items:flex-start}
+.entry-content .am-contact-info .am-person{border-top:1px solid var(--line);padding-top:12px}
+.entry-content .am-contact-info .am-person+.am-person{margin-top:14px}
+.entry-content .am-form-card h3{margin-bottom:.6em}
+.entry-content .am-map{border-radius:var(--radius);overflow:hidden;aspect-ratio:16/7;background:var(--ivory)}
+.entry-content .am-map iframe{width:100%;height:100%;border:0;display:block}
+@media (max-width:781px){.entry-content .am-map{aspect-ratio:4/3}}
+.wpcf7 form>*+*,.wpcf7 form p+p{margin-top:14px}
+.wpcf7 label{display:block;font-size:.82rem;font-weight:500;color:var(--ink);letter-spacing:.02em}
+.wpcf7 input[type=text],.wpcf7 input[type=email],.wpcf7 input[type=tel],.wpcf7 input[type=url],.wpcf7 input[type=number],.wpcf7 select,.wpcf7 textarea{width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:.95rem;transition:border-color .2s}
+.wpcf7 input:focus,.wpcf7 select:focus,.wpcf7 textarea:focus{outline:none;border-color:var(--gold);background:#fff}
+.wpcf7 textarea{min-height:150px;resize:vertical}
+.wpcf7 .wpcf7-list-item{margin:0}
+.wpcf7 .wpcf7-acceptance label,.wpcf7 .wpcf7-checkbox label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.88rem}
+.wpcf7 input[type=submit]{display:inline-flex;padding:14px 30px;border:0;border-radius:40px;background:var(--bordeaux);color:#fff;font-size:.9rem;font-weight:500;cursor:pointer;transition:all .3s var(--ease)}
+.wpcf7 input[type=submit]:hover{background:var(--gold);transform:translateY(-2px)}
+.wpcf7 .wpcf7-not-valid-tip{font-size:.78rem;color:var(--bordeaux);margin-top:4px}
+.wpcf7 form .wpcf7-response-output{margin:16px 0 0;padding:12px 16px;border-radius:10px;font-size:.88rem}
+.wpcf7 .wpcf7-spinner{vertical-align:middle}

@@ -139,3 +139,7 @@ def contact_box(title="Hai domande?", text="Siamo a disposizione per qualsiasi i
     return group(h(title, 3), p(text),
                  p('Tel. <a href="tel:+390423950150">0423 950150</a> · <a href="mailto:info@asolomusica.com">info@asolomusica.com</a>'),
                  cls="am-section am-card")
+
+
+def html(code):
+    return f"<!-- wp:html -->\n{code}\n<!-- /wp:html -->"

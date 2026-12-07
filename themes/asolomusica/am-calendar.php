@@ -57,11 +57,20 @@ function am_cal_all_starts( $rassegna = '', $luogo = '' ) {
 		$where .= " AND {$alias}.term_taxonomy_id = %d";
 		$args[] = (int) $t->term_taxonomy_id;
 	}
-	$sql = "SELECT m.meta_value FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_ac_start_ts' {$join}
+	$sql = "SELECT p.ID, m.meta_value FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_ac_start_ts' {$join}
 		WHERE p.post_type = %s AND p.post_status = 'publish' {$where}";
 	// Segnaposto nell'ordine del testo: tipo di contenuto, poi i termini.
 	$prepared = $wpdb->prepare( $sql, $args ); // phpcs:ignore
-	return array_map( 'intval', $wpdb->get_col( $prepared ) ); // phpcs:ignore
+	$out = array();
+	foreach ( $wpdb->get_results( $prepared, ARRAY_N ) as $r ) $out[ (int) $r[0] ] = (int) $r[1]; // phpcs:ignore
+	return $out; // ID concerto => inizio
+}
+
+/** Il concerto cade nel periodo scelto (anno, mese, oppure "prossimi")? */
+function am_cal_in_period( $ts, $f, $now ) {
+	if ( $f['mese'] ) return gmdate( 'Y-m', $ts ) === $f['mese'] && ( $f['anno'] || $ts >= $now - DAY_IN_SECONDS );
+	if ( $f['anno'] ) return (int) gmdate( 'Y', $ts ) === $f['anno'];
+	return $ts >= $now - DAY_IN_SECONDS;
 }
 
 /** Concerti da mostrare per i filtri scelti. */
@@ -113,7 +122,7 @@ function am_calendar_page() {
 	// Anni con concerti (dal più recente) e mesi del periodo scelto con il numero di concerti.
 	$anni = array();
 	$mc   = array();
-	foreach ( $starts as $ts ) {
+	foreach ( $starts as $ts ) { // ID => inizio
 		$y          = (int) gmdate( 'Y', $ts );
 		$anni[ $y ] = true;
 		$in_period  = $f['anno'] ? $y === $f['anno'] : $ts >= $now - DAY_IN_SECONDS;
@@ -133,7 +142,17 @@ function am_calendar_page() {
 	}
 
 	$rassegne = get_terms( array( 'taxonomy' => AC_TAX_RASSEGNA, 'hide_empty' => true, 'orderby' => 'name' ) );
-	$luoghi   = get_terms( array( 'taxonomy' => AC_TAX_LUOGO, 'hide_empty' => true, 'orderby' => 'name' ) );
+	// Luoghi: solo quelli con concerti nel periodo scelto (e nella rassegna scelta).
+	$ids_periodo = array();
+	foreach ( am_cal_all_starts( $f['rassegna'], '' ) as $pid => $ts ) {
+		if ( am_cal_in_period( $ts, $f, $now ) ) $ids_periodo[] = $pid;
+	}
+	$luoghi = $ids_periodo ? get_terms( array( 'taxonomy' => AC_TAX_LUOGO, 'hide_empty' => true, 'orderby' => 'name', 'object_ids' => $ids_periodo ) ) : array();
+	// Il luogo scelto resta nell'elenco anche se nel nuovo periodo non ha concerti.
+	if ( $f['luogo'] && ! is_wp_error( $luoghi ) && ! in_array( $f['luogo'], wp_list_pluck( $luoghi, 'slug' ), true ) ) {
+		$cur = get_term_by( 'slug', $f['luogo'], AC_TAX_LUOGO );
+		if ( $cur ) { $luoghi[] = $cur; usort( $luoghi, function ( $a, $b ) { return strcasecmp( $a->name, $b->name ); } ); }
+	}
 	if ( is_wp_error( $rassegne ) ) $rassegne = array();
 	if ( is_wp_error( $luoghi ) ) $luoghi = array();
 

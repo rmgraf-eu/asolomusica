@@ -178,6 +178,30 @@ pages["privacy"] = legal.privacy()
 pages["privacy-form-newsletter"] = legal.newsletter()
 pages["privacy-form-contatti"] = legal.contatti()
 
+# ------------------------------------------------------------------ Contatti
+MAPPA_SEDE = "https://maps.google.com/maps?q=" + "Asolo%20Musica%2C%20Via%20Enrico%20Fermi%2014%2C%2031011%20Asolo%20TV" + "&output=embed"
+pages["contatti"] = doc(
+    intro("Asolo Musica · Veneto Musica", "Scrivici o chiamaci",
+          "Per informazioni su concerti, biglietti, rassegne e attività dell'associazione siamo a tua disposizione."),
+    cols(
+        col(group(p("Sede", "am-role"), p("Associazione Amici della Musica<br>Via Enrico Fermi 14/E4<br>31011 Asolo (TV)", "am-name"), cls="am-person"),
+            group(p("Telefono", "am-role"), p('<a href="tel:+390423950150">+39 0423 950150</a>', "am-name"), cls="am-person"),
+            group(p("Fax", "am-role"), p("+39 0423 529890", "am-name"), cls="am-person"),
+            group(p("E-mail", "am-role"), p(f'{MAIL}', "am-name"), cls="am-person"),
+            group(p("PEC", "am-role"), p('<a href="mailto:asolomusica@legalmail.it">asolomusica@legalmail.it</a>', "am-name"), cls="am-person"),
+            buttons(button("Biglietteria online", BOXOL, blank=True), button("Calendario", "/calendario/", outline=True)),
+            width="40%", cls="am-contact-info"),
+        col(group(h("Scrivici un messaggio", 3),
+                  shortcode('[contact-form-7 id="2340" title="Contatti"]'),
+                  p('Informativa Privacy art. 13 GDPR 2016/679: i Vostri dati personali saranno trattati in formato cartaceo ed elettronico solo per le finalità relative all\'invio delle informazioni richieste. I Vostri dati non saranno oggetto di alcuna comunicazione o diffusione. In qualsiasi momento potrete esercitare i diritti previsti dagli artt. 15, 16, 17, 18, 20, 21 del Regolamento. Per prendere visione dell\'informativa privacy completa <a href="/privacy-form-contatti/">cliccare qui</a>.', "am-note"),
+                  cls="am-card am-form-card"),
+            width="60%"),
+        cls="am-contact"),
+    section(h("Dove siamo", 3),
+            html(f'<div class="am-map"><iframe title="Mappa: Asolo Musica, Via Enrico Fermi 14/E4, Asolo" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="{MAPPA_SEDE}"></iframe></div>'),
+            p('<a href="https://www.google.com/maps/search/?api=1&amp;query=Asolo%20Musica%2C%20Via%20Enrico%20Fermi%2014%2C%2031011%20Asolo%20TV" target="_blank" rel="noreferrer noopener">Indicazioni stradali →</a>')),
+)
+
 # ------------------------------------------------------------------ Calendario
 # Nessun contenuto: il modello "Calendario concerti" mostra tutti i concerti con i filtri.
 pages["calendario"] = "<!-- am:template template-calendario.php -->\n"
