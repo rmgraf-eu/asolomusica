@@ -1,7 +1,8 @@
 <?php
 /**
  * Template Name: Calendario concerti
- * Mostra tutti i prossimi concerti con i filtri; il contenuto della pagina appare sopra il calendario.
+ * Calendario completo: prossimi concerti e archivio per anno, con filtri per mese, rassegna e luogo.
+ * Il contenuto della pagina appare sopra il calendario.
  */
 get_header();
 while ( have_posts() ) :
@@ -11,7 +12,7 @@ while ( have_posts() ) :
 	<section class="calendar calendar-page">
 		<div class="wrap">
 			<?php if ( '' !== trim( get_the_content() ) ) : ?><div class="entry-content calendar-intro"><?php the_content(); ?></div><?php endif; ?>
-			<?php am_events_browser( am_get_events() ); ?>
+			<?php if ( am_ac() && function_exists( 'am_calendar_page' ) ) { am_calendar_page(); } else { am_events_browser( am_get_events() ); } ?>
 			<?php if ( am_mod( 'cal_pdf_url' ) ) : ?><div class="calendar-foot"><?php am_button( am_mod( 'cal_pdf_text' ), am_mod( 'cal_pdf_url' ), 'link-arrow' ); ?></div><?php endif; ?>
 		</div>
 	</section>
