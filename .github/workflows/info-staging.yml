@@ -53,6 +53,7 @@ jobs:
           C=$(printf '%s' "$CERCA" | tr -cd 'a-zA-Z0-9 -')
           echo "== Rassegne"; $SSH "cd '$SG_ROOT' && wp term list ac_rassegna --fields=term_id,slug,name,count --format=csv" 2>&1
           echo "== Luoghi (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp term list ac_luogo --fields=term_id,slug,name,count --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -40
+          echo "== Plugin attivi"; $SSH "cd '$SG_ROOT' && wp plugin list --status=active --fields=name,version --format=csv" 2>&1
           echo "== Luoghi senza indirizzo"; $SSH "cd '$SG_ROOT' && wp eval '\$t=get_terms([\"taxonomy\"=>\"ac_luogo\",\"hide_empty\"=>false]); \$n=0; \$u=0; foreach(\$t as \$x){ if(!get_term_meta(\$x->term_id,\"ac_indirizzo\",true)){ \$n++; if(\$x->count) \$u++; } } echo count(\$t).\" luoghi, \".\$n.\" senza indirizzo (\".\$u.\" con concerti)\";'" 2>&1; echo
           echo "== Pagine (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status,page_template --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -60
       - name: Esamina un contenuto
