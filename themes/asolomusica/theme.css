@@ -542,7 +542,7 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .entry-content .am-money td:nth-child(2),.entry-content .am-money th:nth-child(2){text-align:right}
 .entry-content .am-money table{table-layout:auto}
 /* Spaziature: pulsanti staccati dal testo, aperture più ariose */
-.entry-content .wp-block-buttons{margin-top:2rem}
+.entry-content .wp-block-buttons.wp-block-buttons,.entry-content .wp-block-columns+.wp-block-buttons{margin-top:2rem!important}
 .entry-content .wp-block-buttons+*{margin-top:2.75rem}
 .entry-content .am-intro h2,.entry-content .am-intro-solo h2{margin-top:.25em}
 .entry-content .am-lead{margin-top:.9em}
