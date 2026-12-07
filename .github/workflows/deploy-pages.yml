@@ -57,7 +57,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             if [ -n "$SLUG" ]; then ls "content/pages/$SLUG.html" > files.txt; else ls content/pages/*.html > files.txt; fi
           elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
-            git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- 'content/pages/*.html' > files.txt
+            git diff --name-only --diff-filter=AMR "$BEFORE" "$GITHUB_SHA" -- 'content/pages/*.html' > files.txt
           else
             ls content/pages/*.html > files.txt
           fi
