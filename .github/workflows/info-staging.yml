@@ -1,0 +1,43 @@
+# Sola lettura: mostra alcune informazioni dello staging utili per costruire le pagine
+# (luoghi, rassegne, pagine). Non modifica niente.
+name: Informazioni staging (sola lettura)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cerca:
+        description: 'Parola da cercare nei luoghi e nelle pagine (facoltativa)'
+        required: false
+        default: ''
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    env:
+      SG_HOST: ${{ vars.SG_HOST || 'esm19.siteground.biz' }}
+      SG_PORT: ${{ vars.SG_PORT || '18765' }}
+      SG_ROOT: ${{ vars.SG_STAGING_ROOT || '/home/customer/www/staging2.asolomusica.com/public_html' }}
+      SG_USER: ${{ secrets.SG_SSH_USER }}
+    steps:
+      - name: Prepara la chiave SSH
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          PASS_TRIM="$(printf '%s' "$PASS" | tr -d '\r\n')"
+          if [ -n "$PASS" ]; then ssh-keygen -q -p -P "$PASS_TRIM" -N "" -f ~/.ssh/sg >/dev/null 2>&1 || ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$SG_PORT" "$SG_HOST" > ~/.ssh/known_hosts 2>/dev/null
+      - name: Informazioni
+        env:
+          CERCA: ${{ github.event.inputs.cerca }}
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          C=$(printf '%s' "$CERCA" | tr -cd 'a-zA-Z0-9 -')
+          echo "== Rassegne"; $SSH "cd '$SG_ROOT' && wp term list ac_rassegna --fields=term_id,slug,name,count --format=csv" 2>&1
+          echo "== Luoghi (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp term list ac_luogo --fields=term_id,slug,name,count --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -40
+          echo "== Pagine (filtro: $C)"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status,page_template --format=csv" 2>&1 | grep -i -- "${C:-.}" | head -60
+      - name: Pulisci la chiave
+        if: always()
+        run: rm -f ~/.ssh/sg
