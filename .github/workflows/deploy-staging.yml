@@ -1,0 +1,87 @@
+# Pubblica tema e plugin sullo STAGING di SiteGround ad ogni push su main.
+# Non tocca mai il sito vivo.
+#
+# Segreti richiesti (GitHub → Settings → Secrets and variables → Actions → Secrets):
+#   SG_SSH_USER        utente SSH di SiteGround
+#   SG_SSH_KEY         chiave privata SSH (tutto il testo, comprese le righe BEGIN/END)
+#   SG_SSH_PASSPHRASE  passphrase della chiave (vuoto se non c'è)
+# Variabili facoltative (stessa pagina, scheda Variables):
+#   SG_HOST (predefinito esm19.siteground.biz), SG_PORT (18765),
+#   SG_STAGING_ROOT (/home/customer/www/staging2.asolomusica.com/public_html)
+
+name: Pubblica sullo staging
+
+on:
+  push:
+    branches: [main]
+    paths: ['themes/**', 'plugins/**', '.github/workflows/deploy-staging.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  zip:
+    name: Crea gli zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip di tema e plugin
+        run: |
+          mkdir -p dist
+          (cd themes && for d in */; do zip -qr "../dist/${d%/}.zip" "${d%/}"; done)
+          (cd plugins && for d in */; do zip -qr "../dist/${d%/}.zip" "${d%/}"; done)
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-da-installare
+          path: dist/*.zip
+
+  deploy:
+    name: Pubblica su staging2.asolomusica.com
+    runs-on: ubuntu-latest
+    needs: zip
+    env:
+      SG_HOST: ${{ vars.SG_HOST || 'esm19.siteground.biz' }}
+      SG_PORT: ${{ vars.SG_PORT || '18765' }}
+      SG_ROOT: ${{ vars.SG_STAGING_ROOT || '/home/customer/www/staging2.asolomusica.com/public_html' }}
+      SG_USER: ${{ secrets.SG_SSH_USER }}
+      HAS_KEY: ${{ secrets.SG_SSH_KEY != '' }}
+    steps:
+      - name: Controlla i segreti
+        if: env.HAS_KEY != 'true' || env.SG_USER == ''
+        run: |
+          echo "::warning::Segreti SG_SSH_USER / SG_SSH_KEY non impostati: pubblicazione saltata."
+          exit 0
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true' && env.SG_USER != ''
+      - name: Prepara la chiave SSH
+        if: env.HAS_KEY == 'true' && env.SG_USER != ''
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg; fi
+          ssh-keyscan -p "$SG_PORT" "$SG_HOST" > ~/.ssh/known_hosts 2>/dev/null
+      - name: Controlla la cartella dello staging
+        if: env.HAS_KEY == 'true' && env.SG_USER != ''
+        run: |
+          ssh -i ~/.ssh/sg -p "$SG_PORT" "$SG_USER@$SG_HOST" "test -d '$SG_ROOT/wp-content' && echo 'Staging trovato'"
+      - name: Copia tema e plugin
+        if: env.HAS_KEY == 'true' && env.SG_USER != ''
+        run: |
+          RSH="ssh -i $HOME/.ssh/sg -p $SG_PORT"
+          for d in themes/*/; do
+            n=$(basename "$d")
+            rsync -rlcz --delete --exclude '.DS_Store' -e "$RSH" "$d" "$SG_USER@$SG_HOST:$SG_ROOT/wp-content/themes/$n/"
+          done
+          for d in plugins/*/; do
+            n=$(basename "$d")
+            rsync -rlcz --delete --exclude '.DS_Store' -e "$RSH" "$d" "$SG_USER@$SG_HOST:$SG_ROOT/wp-content/plugins/$n/"
+          done
+      - name: Pulisci la chiave
+        if: always()
+        run: rm -f ~/.ssh/sg
