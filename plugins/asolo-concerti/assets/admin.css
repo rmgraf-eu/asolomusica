@@ -1,0 +1,61 @@
+/* Asolo Concerti — amministrazione */
+.ac-subtitle-wrap{margin:10px 0 4px}
+.ac-subtitle{width:100%;font-size:1.15em;padding:6px 10px;font-style:italic}
+.ac-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 16px}
+.ac-span2{grid-column:span 2}.ac-span3{grid-column:span 3}
+.ac-wide{width:100%;max-width:100%}
+.ac-rep td{vertical-align:middle}
+.ac-rep .ac-del{color:#b32d2e;font-size:16px;text-decoration:none}
+.ac-handle{cursor:move;color:#999;text-align:center;user-select:none}
+.ac-media-preview img{max-width:240px;height:auto;display:block;margin-bottom:8px;border-radius:6px}
+.ac-dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;background:#ccc}
+.ac-warn{color:#b32d2e}
+.ac-muted{color:#8c8f94}
+.ac-nowrap{white-space:nowrap}
+.ac-date.is-past{opacity:.55}
+.ac-quick-status{max-width:100%}
+.ac-quick-status.ac-saved{border-color:#00a32a;box-shadow:0 0 0 1px #00a32a}
+.column-ac_when{width:120px}.column-ac_stato{width:170px}.column-ac_wl{width:70px}
+
+.ac-dash .ac-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+.ac-card{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:18px 20px;text-decoration:none;color:#1d2327;display:block;border-left:4px solid #b48f55;transition:box-shadow .2s}
+.ac-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);color:#1d2327}
+.ac-card b{display:block;font-size:32px;line-height:1.1;font-weight:600}
+.ac-card span{color:#50575e}
+.ac-card.is-hot{border-left-color:#7a1f2d;background:#fff7f7}
+.ac-alerts{background:#fcf9e8;border:1px solid #f0c33c;border-radius:8px;padding:6px 16px;margin-bottom:16px}
+.ac-cols{display:grid;grid-template-columns:2.2fr 1fr;gap:20px;align-items:start}
+.ac-panel{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:6px 20px 16px}
+.ac-panel h2{font-size:15px;margin:16px 0 10px}
+.ac-table td,.ac-table th{vertical-align:middle}
+.ac-mini{margin:0}.ac-mini li{margin:0 0 6px}
+.ac-filters{margin:16px 0;display:flex;gap:8px;flex-wrap:wrap}
+.ac-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#f0f0f1}
+.ac-badge-nuova{background:#fcf0f1;color:#7a1f2d;font-weight:600}
+.ac-badge-contattata{background:#fcf9e8;color:#8a6d00}
+.ac-badge-confermata{background:#edfaef;color:#00701a}
+.ac-badge-annullata{background:#f0f0f1;color:#8c8f94;text-decoration:line-through}
+.ac-bulk{margin-top:12px}
+.ac-copy{cursor:pointer;padding:3px 6px;border-radius:4px;background:#f6f7f7;display:inline-block}
+.ac-copy:hover{background:#e5f0fa}
+.ac-copy.is-copied{background:#edfaef}
+.ac-copy.is-copied::after{content:" ✓ copiato";color:#00701a;font-family:sans-serif;font-size:11px}
+.ac-bar{height:12px;background:#f0f0f1;border-radius:6px;overflow:hidden;max-width:640px}
+.ac-bar span{display:block;height:100%;background:#b48f55;transition:width .3s}
+.ac-log{max-height:320px;overflow:auto;background:#1d2327;color:#c3c4c7;padding:12px;border-radius:8px;max-width:900px;font-size:12px}
+@media (max-width:1100px){.ac-cols{grid-template-columns:1fr}.ac-dash .ac-cards{grid-template-columns:repeat(2,1fr)}.ac-grid{grid-template-columns:1fr 1fr}}
+
+/* 1.1 */
+.ac-doc{margin-bottom:12px}.ac-doc .button{margin-top:4px}
+.ac-ai .ac-ai-out{margin-top:6px}
+.ac-ai-res{border-top:1px solid #dcdcde;padding-top:8px}
+.ac-ai-meta{color:#646970;font-size:12px;margin:0 0 6px}
+.ac-ai-part{border:1px solid #dcdcde;border-radius:6px;margin:0 0 8px;background:#fff}
+.ac-ai-part summary{padding:6px 8px;cursor:pointer;font-weight:600;background:#f6f7f7;border-radius:6px}
+.ac-ai-part>div{padding:6px 10px;max-height:220px;overflow:auto;font-size:12px}
+.ac-ai-part ol,.ac-ai-part ul{margin:0 0 0 18px}
+.ac-ai-note{font-size:12px}
+.ac-tools .ac-panel{margin:0 0 20px;max-width:1100px}
+.ac-tools label{margin-right:14px}
+tr.ac-dup td{background:#fcf9e8!important}
+.ac-merge .ac-table{max-height:600px}
