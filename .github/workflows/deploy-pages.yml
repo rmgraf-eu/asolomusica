@@ -74,8 +74,9 @@ jobs:
             id=$($SSH "cd '$SG_ROOT' && wp post list --post_type=page --name='$slug' --post_status=any --field=ID --format=ids" | tr -d '[:space:]')
             if [ -z "$id" ]; then
               echo "::warning::Nessuna pagina con slug '$slug' sullo staging: saltata."
-              echo "WP-CLI: $($SSH "cd '$SG_ROOT' && wp cli version" 2>&1 | head -1)"
-              echo "Pagine simili:"; $SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --fields=ID,post_name,post_status --format=csv" 2>&1 | grep -i "${slug:0:5}\|error" | head -10
+              echo "WP-CLI: $($SSH "cd '$SG_ROOT' && wp cli version" 2>&1 | head -1) · pagine sul sito: $($SSH "cd '$SG_ROOT' && wp post list --post_type=page --post_status=any --format=count" 2>&1)"
+              echo "Contenuti con slug o titolo simile (ID, tipo, stato, slug):"
+              $SSH "cd '$SG_ROOT' && wp db query \"SELECT ID, post_type, post_status, post_name FROM \$(wp db prefix)posts WHERE (post_name LIKE '%${slug:0:5}%' OR post_title LIKE '%${slug:0:3}%bonus%') AND post_type NOT IN ('revision','nav_menu_item') LIMIT 15\"" 2>&1 | head -20
               continue
             fi
             $SSH "mkdir -p ~/backup-pagine && cd '$SG_ROOT' && wp post get $id --field=post_content > ~/backup-pagine/$slug-$STAMP.html"
