@@ -172,6 +172,39 @@ pages["incontri-asolani-2026"] = doc(
     contact_box("Prevendite e prenotazioni", "Per biglietti, prenotazioni e informazioni sul festival scrivici o chiamaci."),
 )
 
+# ------------------------------------------------------------------ Privacy
+# Testo legale: parole identiche all'originale (content/source/privacy-betheme.html,
+# estratto dalla vecchia pagina BeTheme). Cambia solo l'impaginazione.
+def privacy_page():
+    import re
+    src = open(os.path.join(ROOT, "content", "source", "privacy-betheme.html"), encoding="utf-8").read()
+    paras = re.findall(r"<p>(.*?)</p>", src, re.S)
+    clean = lambda t: re.sub(r"\s+", " ", t.replace("\t", " ")).strip()
+    out = [p("Informativa ai sensi dell'articolo 13 Regolamento (UE) 2016/679", "eyebrow dark")]
+    intro = clean(re.sub(r"<br\s*/?>", "\n", paras[1])).split("\n") if len(paras) > 1 else []
+    for line in re.sub(r"<br\s*/?>", "\n", paras[1]).split("\n"):
+        for part in line.split("\n"):
+            if clean(part): out.append(p(clean(part), "am-lead" if len(out) == 1 else ""))
+    for raw in paras[2:]:
+        m = re.match(r"\s*(\d+)\.\s*<b>(.*?)</b>(.*)", raw, re.S)
+        if not m:
+            continue
+        num, title, rest = m.group(1), clean(m.group(2)), m.group(3)
+        out.append(h(f"{num}. {title}", 3))
+        lines = [clean(x) for x in re.split(r"<br\s*/?>|\n", rest) if clean(x)]
+        items = [x for x in lines if re.match(r"^[a-d]\)", x)]
+        others = [x for x in lines if x not in items]
+        if num == "1":
+            out.append(p("<br>".join(others)))
+        else:
+            for x in others:
+                out.append(p(x))
+        if items:
+            out.append(lst(items))
+    return doc(section(*out[:1]) if False else group(*out, cls="am-legal"))
+
+pages["privacy"] = privacy_page()
+
 # ------------------------------------------------------------------ Calendario
 # Nessun contenuto: il modello "Calendario concerti" mostra tutti i concerti con i filtri.
 pages["calendario"] = "<!-- am:template template-calendario.php -->\n"

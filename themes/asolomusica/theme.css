@@ -598,3 +598,7 @@ a.cal-month:hover{border-color:var(--gold)}
 .cal-more-btn{min-width:240px}
 .cal-more-btn.is-loading{opacity:.6;pointer-events:none}
 .cal-more-count{font-size:.8rem;color:var(--muted)}
+/* Testi legali (privacy) */
+.entry-content .am-legal h3{font-size:1.35rem;margin-top:2em;padding-top:1.2em;border-top:1px solid var(--line)}
+.entry-content .am-legal ul{list-style:none;padding-left:0}
+.entry-content .am-legal li{padding-left:1.2em;text-indent:-1.2em}
