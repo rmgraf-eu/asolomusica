@@ -63,17 +63,23 @@ jobs:
           PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/sg && chmod 600 ~/.ssh/sg
-          if [ -n "$PASS" ]; then ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg; fi
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then
+            ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg || { echo "::error::La passphrase (SG_SSH_PASSPHRASE) non apre la chiave."; exit 1; }
+          elif ! ssh-keygen -y -P "" -f ~/.ssh/sg > /dev/null 2>&1; then
+            echo "::error::La chiave ha una passphrase ma il segreto SG_SSH_PASSPHRASE è vuoto o mancante."; exit 1
+          fi
+          echo "Impronta della chiave (da confrontare con SiteGround):"
+          ssh-keygen -l -f ~/.ssh/sg
           ssh-keyscan -p "$SG_PORT" "$SG_HOST" > ~/.ssh/known_hosts 2>/dev/null
       - name: Controlla la cartella dello staging
         if: env.HAS_KEY == 'true' && env.SG_USER != ''
         run: |
-          ssh -i ~/.ssh/sg -p "$SG_PORT" "$SG_USER@$SG_HOST" "test -d '$SG_ROOT/wp-content' && echo 'Staging trovato'"
+          ssh -o IdentitiesOnly=yes -o BatchMode=yes -i ~/.ssh/sg -p "$SG_PORT" "$SG_USER@$SG_HOST" "test -d '$SG_ROOT/wp-content' && echo 'Staging trovato'"
       - name: Copia tema e plugin
         if: env.HAS_KEY == 'true' && env.SG_USER != ''
         run: |
-          RSH="ssh -i $HOME/.ssh/sg -p $SG_PORT"
+          RSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT"
           for d in themes/*/; do
             n=$(basename "$d")
             rsync -rlcz --delete --exclude '.DS_Store' -e "$RSH" "$d" "$SG_USER@$SG_HOST:$SG_ROOT/wp-content/themes/$n/"
