@@ -64,8 +64,19 @@ jobs:
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          echo "Formato chiave: $(head -n1 ~/.ssh/sg | grep -o 'BEGIN [A-Z ]*KEY\|PuTTY-User-Key-File[^:]*' || echo 'sconosciuto') · righe: $(wc -l < ~/.ssh/sg)"
+          if grep -q 'PuTTY-User-Key-File' ~/.ssh/sg; then
+            echo "::error::La chiave è in formato PuTTY (.ppk): serve il formato OpenSSH (inizia con -----BEGIN)."; exit 1
+          fi
+          if ! grep -q -- '-----BEGIN' ~/.ssh/sg || ! grep -q -- '-----END' ~/.ssh/sg; then
+            echo "::error::La chiave in SG_SSH_KEY è incompleta: deve comprendere le righe -----BEGIN ... e -----END ...."; exit 1
+          fi
+          PASS_TRIM="$(printf '%s' "$PASS" | tr -d '\r\n')"
           if [ -n "$PASS" ]; then
-            ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg || { echo "::error::La passphrase (SG_SSH_PASSPHRASE) non apre la chiave."; exit 1; }
+            ssh-keygen -q -p -P "$PASS_TRIM" -N "" -f ~/.ssh/sg >/dev/null 2>&1 \
+              || ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null 2>&1 \
+              || ssh-keygen -q -p -P "$(printf '%s' "$PASS_TRIM" | sed 's/^ *//;s/ *$//')" -N "" -f ~/.ssh/sg >/dev/null 2>&1 \
+              || { echo "::error::La passphrase (SG_SSH_PASSPHRASE) non apre la chiave (lunghezza ricevuta: ${#PASS_TRIM} caratteri)."; exit 1; }
           elif ! ssh-keygen -y -P "" -f ~/.ssh/sg > /dev/null 2>&1; then
             echo "::error::La chiave ha una passphrase ma il segreto SG_SSH_PASSPHRASE è vuoto o mancante."; exit 1
           fi
