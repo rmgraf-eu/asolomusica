@@ -20,8 +20,12 @@ function am_cal_request() {
 		'mese'     => $mese,
 		'rassegna' => isset( $_GET['rassegna'] ) ? sanitize_title( wp_unslash( $_GET['rassegna'] ) ) : '', // phpcs:ignore
 		'luogo'    => isset( $_GET['luogo'] ) ? sanitize_title( wp_unslash( $_GET['luogo'] ) ) : '', // phpcs:ignore
+		'pag'      => isset( $_GET['pag'] ) ? max( 1, min( 50, absint( $_GET['pag'] ) ) ) : 1, // phpcs:ignore
 	);
 }
+
+/** Concerti per ogni blocco caricato ("Carica altri"). */
+define( 'AM_CAL_PER', 12 );
 
 /** URL della pagina con i filtri indicati (quelli vuoti vengono tolti). */
 function am_cal_url( $f ) {
@@ -31,6 +35,7 @@ function am_cal_url( $f ) {
 		'mese'     => $f['mese'],
 		'rassegna' => $f['rassegna'],
 		'luogo'    => $f['luogo'],
+		'pag'      => ! empty( $f['pag'] ) && $f['pag'] > 1 ? (int) $f['pag'] : '',
 	) ), $base );
 }
 
@@ -60,13 +65,14 @@ function am_cal_all_starts( $rassegna = '', $luogo = '' ) {
 }
 
 /** Concerti da mostrare per i filtri scelti. */
-function am_cal_events( $f ) {
+function am_cal_events( $f, $offset = 0, $limit = AM_CAL_PER ) {
 	$now = ac_now();
 	$q   = array(
 		'post_type'      => AC_PT,
 		'post_status'    => 'publish',
-		'posts_per_page' => 400,
-		'no_found_rows'  => true,
+		'posts_per_page' => max( 1, (int) $limit ),
+		'offset'         => max( 0, (int) $offset ),
+		'no_found_rows'  => false,
 		'meta_key'       => '_ac_start_ts',
 		'orderby'        => 'meta_value_num',
 		'order'          => 'ASC',
@@ -87,12 +93,13 @@ function am_cal_events( $f ) {
 	if ( $f['rassegna'] ) $q['tax_query'][] = array( 'taxonomy' => AC_TAX_RASSEGNA, 'field' => 'slug', 'terms' => $f['rassegna'] );
 	if ( $f['luogo'] ) $q['tax_query'][] = array( 'taxonomy' => AC_TAX_LUOGO, 'field' => 'slug', 'terms' => $f['luogo'] );
 
+	$wq  = new WP_Query( $q );
 	$out = array();
-	foreach ( get_posts( $q ) as $p ) {
+	foreach ( $wq->posts as $p ) {
 		$ev = ac_build( $p );
 		if ( $ev && $ev['start'] ) $out[] = $ev;
 	}
-	return $out;
+	return array( $out, (int) $wq->found_posts );
 }
 
 /** Barra dei filtri + risultati. */
@@ -130,7 +137,9 @@ function am_calendar_page() {
 	if ( is_wp_error( $rassegne ) ) $rassegne = array();
 	if ( is_wp_error( $luoghi ) ) $luoghi = array();
 
-	$events = am_cal_events( $f );
+	$pag = $f['pag'];
+	$f['pag'] = 1; // i link dei filtri ripartono sempre dal primo blocco
+	list( $events, $total ) = am_cal_events( $f, 0, AM_CAL_PER * $pag );
 	$any    = $f['anno'] || $f['mese'] || $f['rassegna'] || $f['luogo'];
 
 	// Descrizione del risultato.
@@ -146,7 +155,7 @@ function am_calendar_page() {
 	foreach ( array( array( $rassegne, $f['rassegna'] ), array( $luoghi, $f['luogo'] ) ) as $pair ) {
 		foreach ( $pair[0] as $t ) if ( $t->slug === $pair[1] ) $bits[] = $t->name;
 	}
-	$n = count( $events );
+	$n = $total;
 	?>
 	<div class="cal">
 		<form class="cal-filters" method="get" action="<?php echo esc_url( get_permalink() ); ?>" role="search" aria-label="Filtra i concerti">
@@ -208,6 +217,15 @@ function am_calendar_page() {
 		</div>
 
 		<?php am_events_browser( $events, array( 'months' => false, 'chips' => false, 'empty' => $any ? 'Nessun concerto per i filtri scelti.' : am_mod( 'cal_empty' ) ) ); ?>
+
+		<?php $shown = count( $events ); if ( $total > $shown ) : ?>
+		<div class="cal-more">
+			<a class="btn btn-dark cal-more-btn" href="<?php echo esc_url( am_cal_url( array_merge( $f, array( 'pag' => $pag + 1 ) ) ) ); ?>"
+				data-more="<?php echo esc_url( add_query_arg( 'am_cards', 1, am_cal_url( $f ) ) ); ?>"
+				data-loaded="<?php echo (int) $shown; ?>" data-total="<?php echo (int) $total; ?>">Carica altri concerti</a>
+			<small class="cal-more-count">Mostrati <span><?php echo (int) $shown; ?></span> di <?php echo (int) $total; ?></small>
+		</div>
+		<?php endif; ?>
 	</div>
 	<?php
 }
@@ -217,4 +235,18 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( ! is_page_template( 'template-calendario.php' ) ) return;
 	$js = AM_DIR . '/am-cal.js';
 	wp_enqueue_script( 'am-cal', AM_URI . '/am-cal.js', array(), AM_VERSION . '.' . ( file_exists( $js ) ? filemtime( $js ) : 0 ), true );
+} );
+
+/* Blocchi successivi per "Carica altri": restituisce solo le schede dei concerti. */
+add_action( 'template_redirect', function () {
+	if ( empty( $_GET['am_cards'] ) || ! is_page_template( 'template-calendario.php' ) || ! am_ac() ) return; // phpcs:ignore
+	$f      = am_cal_request();
+	$offset = isset( $_GET['offset'] ) ? absint( $_GET['offset'] ) : 0; // phpcs:ignore
+	list( $events, $total ) = am_cal_events( $f, $offset, AM_CAL_PER );
+	nocache_headers();
+	header( 'Content-Type: text/html; charset=utf-8' );
+	header( 'X-Robots-Tag: noindex' );
+	header( 'X-AM-Total: ' . (int) $total );
+	foreach ( $events as $ev ) am_event_card( $ev );
+	exit;
 } );

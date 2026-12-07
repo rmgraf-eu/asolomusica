@@ -13,14 +13,64 @@
   var view = function () { try { return localStorage.getItem('am-view'); } catch (e) { return null; } };
 
   // Rende "vivo" il calendario appena inserito: animazioni, vista griglia/elenco, .ics.
-  var wire = function (box) {
+  var wire = function (box, initial) {
     Array.prototype.forEach.call(box.querySelectorAll('.reveal'), function (el) { el.classList.add('in'); });
     var list = box.querySelector('.events'), v = view();
     if (list && v) {
       list.dataset.view = v;
       Array.prototype.forEach.call(box.querySelectorAll('.view-toggle button'), function (b) { b.classList.toggle('is-active', b.dataset.view === v); });
     }
-    Array.prototype.forEach.call(box.querySelectorAll('.js-ics'), function (b) { b.setAttribute('data-am-fresh', '1'); });
+    if (!initial) Array.prototype.forEach.call(box.querySelectorAll('.js-ics'), function (b) { b.setAttribute('data-am-fresh', '1'); });
+    // Sul telefono si vedono 3 concerti alla volta.
+    if (mobile()) {
+      Array.prototype.forEach.call(box.querySelectorAll('.events .event'), function (c, i) { if (i >= MOBILE) c.classList.add('cal-later'); });
+    }
+    sync(box);
+  };
+
+  var MOBILE = 3;
+  var mobile = function () { return window.matchMedia && window.matchMedia('(max-width: 600px)').matches; };
+
+  // Aggiorna pulsante e conteggio "Mostrati X di Y".
+  var sync = function (box) {
+    var btn = box.querySelector('.cal-more-btn'); if (!btn) return;
+    var list = box.querySelector('.events');
+    var visible = list.querySelectorAll('.event:not(.cal-later)').length;
+    var hidden = list.querySelectorAll('.event.cal-later').length;
+    var loaded = parseInt(btn.dataset.loaded, 10), total = parseInt(btn.dataset.total, 10);
+    var num = box.querySelector('.cal-more-count span'); if (num) num.textContent = visible;
+    box.querySelector('.cal-more').hidden = !hidden && loaded >= total;
+  };
+
+  var more = function (btn) {
+    var box = btn.closest('.cal'), list = box.querySelector('.events');
+    var hidden = list.querySelectorAll('.event.cal-later');
+    if (hidden.length) { // prima mostra quelli già caricati
+      Array.prototype.slice.call(hidden, 0, mobile() ? MOBILE : hidden.length).forEach(function (c) { c.classList.remove('cal-later'); c.classList.add('in'); });
+      sync(box);
+      if (list.querySelectorAll('.event.cal-later').length || parseInt(btn.dataset.loaded, 10) >= parseInt(btn.dataset.total, 10)) return;
+      if (mobile()) return;
+    }
+    var loaded = parseInt(btn.dataset.loaded, 10);
+    btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+    fetch(btn.dataset.more + (btn.dataset.more.indexOf('?') > -1 ? '&' : '?') + 'offset=' + loaded, { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) {
+        var tmp = document.createElement('div'); tmp.innerHTML = html;
+        var cards = Array.prototype.slice.call(tmp.querySelectorAll('.event'));
+        var empty = list.querySelector('.events-empty');
+        cards.forEach(function (c, i) {
+          c.classList.add('in');
+          if (mobile() && i >= MOBILE) c.classList.add('cal-later');
+          Array.prototype.forEach.call(c.querySelectorAll('.js-ics'), function (b) { b.setAttribute('data-am-fresh', '1'); });
+          list.insertBefore(c, empty || null);
+        });
+        btn.dataset.loaded = loaded + cards.length;
+        if (!cards.length) btn.dataset.loaded = btn.dataset.total;
+        btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy');
+        sync(box);
+      })
+      .catch(function () { window.location.href = btn.href; });
   };
 
   var load = function (url, push) {
@@ -48,6 +98,8 @@
 
   // Clic su anni, mesi e "Azzera i filtri".
   host.addEventListener('click', function (e) {
+    var mb = e.target.closest('.cal .cal-more-btn');
+    if (mb) { e.preventDefault(); if (!mb.classList.contains('is-loading')) more(mb); return; }
     var a = e.target.closest('.cal a.chip, .cal a.cal-month, .cal a.cal-reset');
     if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
       e.preventDefault();
@@ -98,5 +150,6 @@
   });
 
   window.addEventListener('popstate', function () { load(location.href, false); });
+  wire(root, true);
   history.replaceState({ amCal: 1 }, '', location.href);
 })();
