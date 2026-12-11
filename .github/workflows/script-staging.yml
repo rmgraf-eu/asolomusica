@@ -1,0 +1,44 @@
+# Esegue sullo staging uno script PHP della cartella tools/ (wp eval-file).
+# Gli script sono nel repository: si vede sempre cosa è stato eseguito.
+name: Script sullo staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'Nome dello script in tools/ (es. rassegne.php)'
+        required: true
+
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    env:
+      SG_HOST: ${{ vars.SG_HOST || 'esm19.siteground.biz' }}
+      SG_PORT: ${{ vars.SG_PORT || '18765' }}
+      SG_ROOT: ${{ vars.SG_STAGING_ROOT || '/home/customer/www/staging2.asolomusica.com/public_html' }}
+      SG_USER: ${{ secrets.SG_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara la chiave SSH
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          PASS_TRIM="$(printf '%s' "$PASS" | tr -d '\r\n')"
+          if [ -n "$PASS" ]; then ssh-keygen -q -p -P "$PASS_TRIM" -N "" -f ~/.ssh/sg >/dev/null 2>&1 || ssh-keygen -q -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$SG_PORT" "$SG_HOST" > ~/.ssh/known_hosts 2>/dev/null
+      - name: Esegui
+        env:
+          SCRIPT: ${{ github.event.inputs.script }}
+        run: |
+          S=$(printf '%s' "$SCRIPT" | tr -cd 'a-zA-Z0-9_.-')
+          case "$S" in *.php) ;; *) echo "Solo file .php"; exit 1;; esac
+          test -f "tools/$S" || { echo "tools/$S non esiste"; exit 1; }
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          $SSH "cd '$SG_ROOT' && wp eval-file -" < "tools/$S"
+          $SSH "cd '$SG_ROOT' && wp cache flush" || true
+      - name: Pulisci la chiave
+        if: always()
+        run: rm -f ~/.ssh/sg
