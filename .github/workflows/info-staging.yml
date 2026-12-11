@@ -29,6 +29,10 @@ on:
         description: 'Testo da cercare nella pagina controllata (facoltativo)'
         required: false
         default: ''
+      concerti:
+        description: 'Scrivere si per l elenco di tutti i concerti (data, titolo, luogo, rassegna)'
+        required: false
+        default: ''
 
 jobs:
   info:
@@ -97,6 +101,24 @@ jobs:
           SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
           P=$(printf '%s' "$PAGINA" | tr -cd 'a-zA-Z0-9/_.?=&%-')
           $SSH "curl -s -k -o /tmp/am-check.html -w 'HTTP %{http_code} · %{size_download} byte · %{time_total}s\n' --resolve staging2.asolomusica.com:443:35.214.193.120 'https://staging2.asolomusica.com$P'; echo 'Errori PHP:'; grep -c -iE 'fatal error|critical error|errore critico' /tmp/am-check.html; echo 'Elementi trovati:'; grep -o -E 'class=\"(cal-filters|cal-month[^\"]*|chip[^\"]*|event reveal[^\"]*|cal-result|events-empty)\"' /tmp/am-check.html | sort | uniq -c | head -20; grep -o -E '<strong>[0-9]+</strong> concert[io][^<]*|am-cal\.js' /tmp/am-check.html | head -3; if [ -n '$T' ]; then echo 'Cerca: $T'; grep -o -E '.{0,80}$T.{0,160}' /tmp/am-check.html | head -8; fi; rm -f /tmp/am-check.html"
+      - name: Elenco concerti
+        if: github.event.inputs.concerti != ''
+        run: |
+          SSH="ssh -o IdentitiesOnly=yes -o BatchMode=yes -i $HOME/.ssh/sg -p $SG_PORT $SG_USER@$SG_HOST"
+          cat > /tmp/concerti.php <<'PHP'
+          <?php
+          $ids = get_posts( array( 'post_type' => 'ac_concerto', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) );
+          foreach ( $ids as $id ) {
+            $ts = (int) get_post_meta( $id, '_ac_start_ts', true );
+            $l  = wp_get_object_terms( $id, 'ac_luogo', array( 'fields' => 'names' ) );
+            $r  = wp_get_object_terms( $id, 'ac_rassegna', array( 'fields' => 'names' ) );
+            echo gmdate( 'Y-m-d', $ts ), ' | ', get_post_status( $id ), ' | ', get_the_title( $id ), ' | ', get_post_meta( $id, '_ac_subtitle', true ), ' | ', implode( ',', $l ), ' | ', implode( ',', $r ), "\n";
+          }
+          PHP
+          sed -i 's/^          //' /tmp/concerti.php
+          $SSH "cd '$SG_ROOT' && wp eval-file -" < /tmp/concerti.php 2>&1 | sort
+
       - name: Pulisci la chiave
         if: always()
         run: rm -f ~/.ssh/sg
+
