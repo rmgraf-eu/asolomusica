@@ -343,6 +343,7 @@ function ac_get_concerts( $args = array() ) {
 		'rassegna' => '',
 		'stagione' => '',
 		'luogo'    => '',
+		'anno'     => '',
 		'artista'  => 0,
 		'exclude'  => 0,
 		'past'     => 'no',
@@ -369,6 +370,10 @@ function ac_get_concerts( $args = array() ) {
 		'meta_query'     => array(),
 		'tax_query'      => array(),
 	);
+	if ( preg_match( '/^\d{4}$/', trim( (string) $a['anno'] ) ) ) {
+		$y = (int) $a['anno'];
+		$q['meta_query'][] = array( 'key' => '_ac_start_ts', 'value' => array( gmmktime( 0, 0, 0, 1, 1, $y ), gmmktime( 0, 0, 0, 1, 1, $y + 1 ) - 1 ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' );
+	}
 	if ( 'no' === $a['past'] ) {
 		$q['meta_query'][] = array( 'key' => '_ac_end_ts', 'value' => $now, 'compare' => '>=', 'type' => 'NUMERIC' );
 	} elseif ( 'solo' === $a['past'] ) {
