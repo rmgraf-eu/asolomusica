@@ -6,6 +6,8 @@
  */
 if ( ! defined( 'ABSPATH' ) || ! defined( 'AC_TAX_RASSEGNA' ) ) { echo "Plugin Asolo Concerti non attivo\n"; return; }
 
+if ( ! function_exists( 'ac_rules_match' ) ) require_once WP_PLUGIN_DIR . '/asolo-concerti/includes/tools.php';
+
 // nome => [ testo per sottotitolo, testo per titolo (vuoto = nessuna regola sul titolo) ]
 $list = array(
 	'Auditorium Lo Squero'                                => array( 'Squero', 'Squero' ),
