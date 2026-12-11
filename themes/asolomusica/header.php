@@ -54,7 +54,9 @@
 		</nav>
 
 		<div class="header-actions">
-			<?php if ( am_mod( 'lang_show' ) ) : ?>
+			<?php if ( am_mod( 'lang_show' ) && function_exists( 'at_switcher' ) ) : ?>
+				<?php echo at_switcher( 'lang' ); // phpcs:ignore -- HTML già escapato dal plugin Asolo Traduzioni ?>
+			<?php elseif ( am_mod( 'lang_show' ) ) : ?>
 				<span class="lang"><?php echo esc_html( am_mod( 'lang_current' ) ); ?><?php if ( am_mod( 'lang_other' ) ) : ?> <?php if ( am_mod( 'lang_other_url' ) ) : ?><a href="<?php echo esc_url( am_mod( 'lang_other_url' ) ); ?>" hreflang="<?php echo esc_attr( strtolower( am_mod( 'lang_other' ) ) ); ?>">/ <?php echo esc_html( am_mod( 'lang_other' ) ); ?></a><?php else : ?><span>/ <?php echo esc_html( am_mod( 'lang_other' ) ); ?></span><?php endif; ?><?php endif; ?></span>
 			<?php endif; ?>
 			<?php if ( am_mod( 'header_cta_url' ) ) am_button( am_mod( 'header_cta_text' ), am_mod( 'header_cta_url' ), 'btn btn-gold btn-sm header-cta' ); ?>
