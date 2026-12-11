@@ -376,7 +376,7 @@ function ac_get_concerts( $args = array() ) {
 	}
 	foreach ( array( 'rassegna' => AC_TAX_RASSEGNA, 'stagione' => AC_TAX_STAGIONE, 'luogo' => AC_TAX_LUOGO ) as $arg => $tax ) {
 		if ( '' === (string) $a[ $arg ] ) continue;
-		$vals  = array_filter( array_map( 'trim', explode( ',', (string) $a[ $arg ] ) ) );
+		$vals  = array_filter( array_map( 'trim', preg_split( '/[,;|]/', (string) $a[ $arg ] ) ) );
 		$field = ctype_digit( implode( '', $vals ) ) ? 'term_id' : 'slug';
 		$q['tax_query'][] = array( 'taxonomy' => $tax, 'field' => $field, 'terms' => $vals );
 	}

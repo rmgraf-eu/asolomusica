@@ -532,7 +532,7 @@ function ac_page_settings() {
  * ========================================================= */
 function ac_page_shortcodes() {
 	$codes = array(
-		array( '[concerti]', 'Calendario dei prossimi concerti con filtri per mese e rassegna.', 'rassegna="lo-squero" · stagione="2026" · luogo="…" · artista="ID" · limite="12" · vista="griglia|elenco" · filtri="si|no" · mesi="si|no" · selettore="si|no" · passati="no|si|solo" · titolo="…" · vuoto="Testo se vuoto"' ),
+		array( '[concerti]', 'Calendario dei prossimi concerti con filtri per mese e rassegna.', 'rassegna="lo-squero" · stagione="2026" · luogo="slug-1,slug-2" (più valori separati da virgola o punto e virgola) · artista="ID" · limite="12" · vista="griglia|elenco" · filtri="si|no" · mesi="si|no" · selettore="si|no" · passati="no|si|solo" · titolo="…" · vuoto="Testo se vuoto"' ),
 		array( '[prossimo_concerto]', 'Scheda grande del prossimo concerto, con conto alla rovescia.', 'rassegna="…" · etichetta="Prossimo concerto" · countdown="si|no"' ),
 		array( '[conto_alla_rovescia]', 'Solo il conto alla rovescia al prossimo concerto.', 'rassegna="…" · id="ID concerto"' ),
 		array( '[concerto id="123"]', 'Scheda di un singolo concerto.', 'id="ID" · stile="scheda|grande"' ),
