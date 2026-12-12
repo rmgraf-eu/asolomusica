@@ -151,6 +151,13 @@ add_action( 'wp_ajax_ac_artist_import', function () {
 	if ( ! $url || ! wp_http_validate_url( $url ) ) wp_send_json_error( 'Indirizzo del sito non valido.' );
 
 	$html = ac_imp_get( $url );
+	if ( is_wp_error( $html ) && '/' === substr( $url, -1 ) ) {
+		// Cartelle senza pagina predefinita (es. /ITA/): prova index.html e index.htm.
+		foreach ( array( 'index.html', 'index.htm', 'index.php' ) as $f ) {
+			$try = ac_imp_get( $url . $f );
+			if ( ! is_wp_error( $try ) ) { $html = $try; $url .= $f; break; }
+		}
+	}
 	if ( is_wp_error( $html ) ) wp_send_json_error( 'Non riesco a leggere il sito: ' . $html->get_error_message() );
 	$dom    = ac_imp_dom( $html );
 	$images = ac_imp_images( $dom, $url );

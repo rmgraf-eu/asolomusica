@@ -1,7 +1,7 @@
 <?php
 // Sola lettura: prova "Importa dal sito" (senza Gemini, senza salvare nulla).
 if ( ! function_exists( 'ac_imp_get' ) ) require_once WP_PLUGIN_DIR . '/asolo-concerti/includes/artist-import.php';
-foreach ( array( 'https://www.francescosocal.com/ITA/bio.html' ) as $url ) {
+foreach ( array( 'https://www.francescosocal.com/ITA/index.html', 'https://www.francescosocal.com/ITA/index.htm' ) as $url ) {
 	echo "\n== $url\n";
 	$html = ac_imp_get( $url );
 	if ( is_wp_error( $html ) ) { echo 'Errore: ', $html->get_error_message(), "\n"; continue; }
