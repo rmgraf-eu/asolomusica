@@ -17,7 +17,8 @@ function ac_imp_get( $url ) {
 	) );
 	if ( is_wp_error( $r ) ) return $r;
 	$code = (int) wp_remote_retrieve_response_code( $r );
-	if ( 200 !== $code ) return new WP_Error( 'http', 'Il sito ha risposto con errore ' . $code . '.' );
+	if ( in_array( $code, array( 401, 403, 429 ), true ) ) return new WP_Error( 'http', 'il sito non permette la lettura automatica (errore ' . $code . '). Copia biografia e foto a mano dal sito.' );
+	if ( 200 !== $code ) return new WP_Error( 'http', 'il sito ha risposto con errore ' . $code . '.' );
 	$type = (string) wp_remote_retrieve_header( $r, 'content-type' );
 	if ( $type && false === stripos( $type, 'html' ) ) return new WP_Error( 'type', 'L\'indirizzo non è una pagina web.' );
 	return (string) wp_remote_retrieve_body( $r );
@@ -109,12 +110,16 @@ function ac_imp_ai( $name, $role, $text ) {
 	$prompt = "Sei il redattore del sito di un'associazione concertistica. Dal testo seguente, preso dal sito ufficiale dell'artista \"$name\"" . ( $role ? " ($role)" : '' ) . ", scrivi in italiano:\n"
 		. "- \"bio\": una biografia di circa $words parole, in terza persona, tono sobrio, divisa in 2-3 paragrafi separati da una riga vuota. Usa solo fatti presenti nel testo, senza inventare nulla e senza copiare frasi intere.\n"
 		. "- \"riassunto\": una frase di massimo 30 parole che presenti l'artista.\n"
-		. "Se il testo non parla dell'artista, restituisci campi vuoti. Rispondi solo con JSON {\"bio\":\"…\",\"riassunto\":\"…\"}.\n\nTESTO:\n" . $text;
+		. "- \"seo_desc\": meta descrizione per Google, 120-155 caratteri, con il nome dell'artista all'inizio.\n"
+		. "- \"seo_title\": titolo SEO di massimo 55 caratteri con nome e strumento/ruolo.\n"
+		. "La biografia deve contenere il nome completo dell'artista nella prima frase, frasi brevi (massimo 20 parole) e forma attiva, per una buona leggibilità.\n"
+		. "Se il testo non parla dell'artista, restituisci campi vuoti. Rispondi solo con JSON {\"bio\":\"…\",\"riassunto\":\"…\",\"seo_desc\":\"…\",\"seo_title\":\"…\"}.\n\nTESTO:\n" . $text;
 	$res = ac_ai_request( array( array( 'text' => $prompt ) ), true );
 	if ( is_wp_error( $res ) ) return $res;
 	$j = json_decode( preg_replace( '/^```(json)?|```$/m', '', trim( $res ) ), true );
 	if ( ! is_array( $j ) ) return new WP_Error( 'json', 'Risposta di Gemini non leggibile.' );
-	return array( 'bio' => trim( (string) ( $j['bio'] ?? '' ) ), 'riassunto' => trim( (string) ( $j['riassunto'] ?? '' ) ) );
+	$g = function ( $k ) use ( $j ) { return trim( (string) ( $j[ $k ] ?? '' ) ); };
+	return array( 'bio' => $g( 'bio' ), 'riassunto' => $g( 'riassunto' ), 'seo_desc' => $g( 'seo_desc' ), 'seo_title' => $g( 'seo_title' ) );
 }
 
 add_action( 'wp_ajax_ac_artist_import', function () {
@@ -152,6 +157,8 @@ add_action( 'wp_ajax_ac_artist_import', function () {
 		} else {
 			$out['bio'] = $ai['bio'];
 			if ( $ai['riassunto'] ) $out['riassunto'] = $ai['riassunto'];
+			$out['seo_desc']  = $ai['seo_desc'];
+			$out['seo_title'] = $ai['seo_title'];
 			$out['ai'] = true;
 		}
 	}
@@ -161,6 +168,10 @@ add_action( 'wp_ajax_ac_artist_import', function () {
 		$out['bio'] = implode( "\n\n", array_slice( $paras, 0, 4 ) );
 	}
 	if ( '' === $out['bio'] && '' === $out['riassunto'] && ! $out['images'] ) wp_send_json_error( 'Non ho trovato né biografia né foto su questo sito.' );
+	// Campi Yoast: frase chiave = nome; descrizione e titolo (da Gemini o dal riassunto).
+	$out['seo_kw'] = $name;
+	if ( empty( $out['seo_desc'] ) ) $out['seo_desc'] = function_exists( 'ac_seo_trim' ) ? ac_seo_trim( $out['riassunto'] ? $out['riassunto'] : wp_strip_all_tags( $out['bio'] ), 155 ) : mb_substr( $out['riassunto'], 0, 155 );
+	if ( empty( $out['seo_title'] ) ) $out['seo_title'] = $name . ( $role ? ' – ' . $role : '' );
 	$out['bio_html'] = implode( '', array_map( function ( $p ) { return '<!-- wp:paragraph --><p>' . esc_html( trim( $p ) ) . '</p><!-- /wp:paragraph -->'; }, array_filter( preg_split( '/\n\s*\n/', $out['bio'] ) ) ) );
 	wp_send_json_success( $out );
 } );
@@ -186,12 +197,15 @@ add_action( 'wp_ajax_ac_artist_image', function () {
 	$id = media_handle_sideload( array( 'name' => ( $name ? $name : 'artista' ) . '.' . $ext, 'tmp_name' => $tmp ), $post_id, get_the_title( $post_id ) );
 	if ( is_wp_error( $id ) ) { @unlink( $tmp ); wp_send_json_error( 'Caricamento non riuscito: ' . $id->get_error_message() ); } // phpcs:ignore
 	update_post_meta( $id, '_ac_source', $url ); // da dove viene la foto
+	$role = (string) get_post_meta( $post_id, '_ac_role', true );
+	update_post_meta( $id, '_wp_attachment_image_alt', get_the_title( $post_id ) . ( $role ? ', ' . $role : '' ) ); // testo alternativo (Yoast lo controlla)
 	wp_send_json_success( array( 'id' => $id, 'thumb' => wp_get_attachment_image_url( $id, 'medium' ) ) );
 } );
 
 /** Pulsante e anteprima nel box "Dettagli artista". */
 function ac_artist_import_ui( $post ) {
 	?>
+	<?php wp_nonce_field( 'ac_artist_seo', 'ac_nonce_seo' ); ?>
 	<p><button type="button" class="button" id="ac-imp-go"><?php echo esc_html( 'Importa dal sito' ); ?></button> <span class="spinner" id="ac-imp-spin" style="float:none"></span></p>
 	<div id="ac-imp-out" hidden style="border-top:1px solid #dcdcde;padding-top:8px">
 		<p class="description" id="ac-imp-src"></p>
@@ -199,6 +213,11 @@ function ac_artist_import_ui( $post ) {
 		<p><button type="button" class="button button-small" id="ac-imp-sum-use">Usa come riassunto</button></p>
 		<p><strong>Biografia</strong></p><div id="ac-imp-bio" style="max-height:220px;overflow:auto;font-size:12px;background:#f6f7f7;padding:6px"></div>
 		<p><button type="button" class="button button-small" id="ac-imp-bio-use">Inserisci nel testo</button></p>
+		<p><strong>SEO (Yoast)</strong></p>
+		<p style="font-size:12px"><label>Frase chiave<br><input type="text" name="ac_seo_kw" id="ac-imp-kw" class="ac-wide"></label></p>
+		<p style="font-size:12px"><label>Titolo SEO<br><input type="text" name="ac_seo_title" id="ac-imp-st" class="ac-wide"></label></p>
+		<p style="font-size:12px"><label>Meta descrizione <span id="ac-imp-dl"></span><br><textarea name="ac_seo_desc" id="ac-imp-sd" rows="3" class="ac-wide"></textarea></label></p>
+		<p class="description">Vengono salvati nei campi di Yoast quando aggiorni l'artista. Svuota un campo per non cambiarlo.</p>
 		<div id="ac-imp-imgs"></div>
 		<p class="description">Usa una foto solo se l'artista ne permette l'uso (di solito le foto della cartella stampa). Indicare il fotografo nella didascalia, se noto.</p>
 	</div>
@@ -219,6 +238,9 @@ function ac_artist_import_ui( $post ) {
 				$('ac-imp-src').textContent = 'Da: ' + data.fonte + (data.ai ? ' · testo riscritto da Gemini, da controllare' : ' · testo copiato dal sito, da rivedere') + (data.nota ? ' · ' + data.nota : '');
 				$('ac-imp-sum').textContent = data.riassunto || '—';
 				$('ac-imp-bio').innerText = data.bio || '—';
+				$('ac-imp-kw').value = data.seo_kw || ''; $('ac-imp-st').value = data.seo_title || ''; $('ac-imp-sd').value = data.seo_desc || '';
+				$('ac-imp-dl').textContent = '(' + (data.seo_desc || '').length + '/155)';
+				try { var y = wp.data.dispatch('yoast-seo/editor'); if (y) { if (y.setFocusKeyword) y.setFocusKeyword(data.seo_kw); if (y.updateData) y.updateData({description: data.seo_desc, title: data.seo_title + ' %%sep%% %%sitename%%'}); } } catch (e) {}
 				var box = $('ac-imp-imgs'); box.innerHTML = '';
 				(data.images || []).forEach(function(src){
 					var d = document.createElement('div'); d.style.margin = '8px 0';
@@ -256,3 +278,12 @@ function ac_artist_import_ui( $post ) {
 	</script>
 	<?php
 }
+
+/* Campi SEO proposti dall'importazione: salvati nei campi Yoast dopo Yoast stesso. */
+add_action( 'wp_insert_post', function ( $post_id, $post ) {
+	if ( AC_PT_ARTIST !== $post->post_type || ! isset( $_POST['ac_nonce_seo'] ) ) return; // phpcs:ignore
+	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ac_nonce_seo'] ) ), 'ac_artist_seo' ) || ! current_user_can( 'edit_post', $post_id ) ) return;
+	$p = wp_unslash( $_POST );
+	if ( empty( $p['ac_seo_title'] ) && empty( $p['ac_seo_desc'] ) && empty( $p['ac_seo_kw'] ) ) return;
+	if ( function_exists( 'ac_seo_save' ) ) ac_seo_save( $post_id, $p['ac_seo_title'] ?? '', $p['ac_seo_desc'] ?? '', $p['ac_seo_kw'] ?? '', false );
+}, 99, 2 );
