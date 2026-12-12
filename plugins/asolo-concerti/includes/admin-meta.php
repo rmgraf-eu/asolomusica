@@ -245,6 +245,7 @@ function ac_box_artist( $post ) {
 	<p><label><strong>Sito web</strong><br><input type="url" name="ac_website" value="<?php echo esc_attr( get_post_meta( $post->ID, '_ac_website', true ) ); ?>" class="ac-wide"></label></p>
 	<p class="description">La foto è l'immagine in evidenza; il riassunto è la biografia breve.</p>
 	<?php
+	if ( function_exists( 'ac_artist_import_ui' ) ) ac_artist_import_ui( $post );
 }
 
 function ac_box_artist_concerts( $post ) {

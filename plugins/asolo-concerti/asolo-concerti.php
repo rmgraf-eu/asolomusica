@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Asolo Concerti
  * Description: Gestione completa dei concerti di Asolo Musica: concerti, rassegne, luoghi, artisti, stagioni, programma musicale, stato dei biglietti, lista d'attesa, shortcode e importazione da EventON. Ottimizzato per il tema "Asolo Musica".
- * Version: 1.2.3
+ * Version: 1.2.4
  * Author: Rendart
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -11,7 +11,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'AC_VERSION', '1.2.3' );
+define( 'AC_VERSION', '1.2.4' );
 define( 'AC_FILE', __FILE__ );
 define( 'AC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AC_URL', plugin_dir_url( __FILE__ ) );
@@ -36,6 +36,7 @@ if ( is_admin() ) {
 	require AC_DIR . 'includes/importer.php';
 	require AC_DIR . 'includes/ai.php';
 	require AC_DIR . 'includes/tools.php';
+	require AC_DIR . 'includes/artist-import.php';
 }
 
 register_activation_hook( __FILE__, function () {
