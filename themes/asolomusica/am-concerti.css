@@ -8,11 +8,14 @@
 .artist-grid{display:grid;grid-template-columns:340px 1fr;gap:56px;align-items:start}
 .artist-grid:not(:has(.artist-photo)){grid-template-columns:1fr;max-width:820px}
 .artist-photo img{width:100%;border-radius:var(--radius);box-shadow:var(--shadow)}
-.artist-concerts{margin-top:80px}
+.artist-concerts{margin-top:56px}
+.artist-main{min-width:0}
+.artist-photo{position:sticky;top:110px;margin:0}
+.artist-concerts .section-head{margin-bottom:20px}
 .venue-grid{max-width:900px;margin-bottom:70px}
 .venue-grid .ac-venue{margin-top:0}
 .calendar-foot .ac-sc{margin:0}
-@media (max-width:900px){.artist-grid{grid-template-columns:1fr}.artist-photo{max-width:360px}}
+@media (max-width:900px){.artist-grid{grid-template-columns:1fr;gap:32px}.artist-photo{max-width:360px;position:static}}
 
 /* Pagina concerto: locandina e biglietti a destra, luogo sotto, testo a sinistra */
 .ev-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto 1fr;column-gap:64px;row-gap:0;align-items:start}

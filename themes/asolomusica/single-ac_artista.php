@@ -13,23 +13,25 @@ while ( have_posts() ) :
 	<article <?php post_class( 'page-body' ); ?>>
 		<div class="wrap artist-grid">
 			<?php if ( $a['img'] ) : ?><figure class="artist-photo"><img src="<?php echo esc_url( get_the_post_thumbnail_url( get_the_ID(), 'large' ) ); ?>" alt="<?php echo esc_attr( $a['nome'] ); ?>"></figure><?php endif; ?>
+			<div class="artist-main">
 			<div class="entry-content">
 				<?php the_content(); ?>
 				<?php if ( $a['sito'] ) : ?><p><a class="link-arrow" href="<?php echo esc_url( $a['sito'] ); ?>" target="_blank" rel="noopener">Sito ufficiale →</a></p><?php endif; ?>
 			</div>
+				<?php if ( $future || $past ) : ?>
+				<div class="artist-concerts">
+					<?php if ( $future ) : ?>
+						<div class="section-head"><div><p class="eyebrow dark">In programma</p><h2>Prossimi concerti</h2></div></div>
+						<div class="events" data-view="list"><?php foreach ( $future as $ev ) ac_render_card( $ev ); ?></div>
+					<?php endif; ?>
+					<?php if ( $past ) : ?>
+						<div class="section-head past-head"><div><p class="eyebrow dark">Archivio</p><h2>Ha suonato per noi</h2></div></div>
+						<div class="events events-past" data-view="list"><?php foreach ( $past as $ev ) ac_render_card( $ev ); ?></div>
+					<?php endif; ?>
+				</div>
+				<?php endif; ?>
+			</div>
 		</div>
-		<?php if ( $future || $past ) : ?>
-		<div class="wrap artist-concerts">
-			<?php if ( $future ) : ?>
-				<div class="section-head"><div><p class="eyebrow dark">In programma</p><h2>Prossimi concerti</h2></div></div>
-				<div class="events" data-view="grid"><?php foreach ( $future as $ev ) ac_render_card( $ev ); ?></div>
-			<?php endif; ?>
-			<?php if ( $past ) : ?>
-				<div class="section-head past-head"><div><p class="eyebrow dark">Archivio</p><h2>Ha suonato per noi</h2></div></div>
-				<div class="events events-past" data-view="list"><?php foreach ( $past as $ev ) ac_render_card( $ev ); ?></div>
-			<?php endif; ?>
-		</div>
-		<?php endif; ?>
 	</article>
 	<?php
 endwhile;
