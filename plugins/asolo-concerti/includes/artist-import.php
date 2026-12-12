@@ -300,7 +300,7 @@ function ac_artist_import_ui( $post ) {
 			this.textContent = 'Riassunto inserito ✓';
 		});
 		$('ac-imp-bio-use').addEventListener('click', function(){
-			if (!data || !data.bio_html) return;
+			if (!data || !(data.bio_html || data.bio_p)) return;
 			if (ed()) {
 				var cur = wp.data.select('core/editor').getEditedPostContent();
 				if (cur && cur.trim() && !confirm('Il testo attuale verrà sostituito dalla biografia. Continuare?')) return;
