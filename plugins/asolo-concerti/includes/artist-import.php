@@ -17,18 +17,25 @@ function ac_imp_get( $url ) {
 	) );
 	if ( is_wp_error( $r ) ) return $r;
 	$code = (int) wp_remote_retrieve_response_code( $r );
-	if ( in_array( $code, array( 401, 403, 429 ), true ) ) return new WP_Error( 'http', 'il sito non permette la lettura automatica (errore ' . $code . '). Copia biografia e foto a mano dal sito.' );
+	if ( in_array( $code, array( 401, 403, 429 ), true ) ) return new WP_Error( 'http', 'la pagina non è accessibile (errore ' . $code . '): prova con l\'indirizzo esatto della pagina biografia, oppure copia testo e foto a mano.' );
 	if ( 200 !== $code ) return new WP_Error( 'http', 'il sito ha risposto con errore ' . $code . '.' );
 	$type = (string) wp_remote_retrieve_header( $r, 'content-type' );
 	if ( $type && false === stripos( $type, 'html' ) ) return new WP_Error( 'type', 'L\'indirizzo non è una pagina web.' );
-	return (string) wp_remote_retrieve_body( $r );
+	$body = (string) wp_remote_retrieve_body( $r );
+	// Siti vecchi in ISO-8859-1 / Windows-1252: tutto in UTF-8.
+	$cs = '';
+	if ( preg_match( '/charset=([\w-]+)/i', $type, $m ) ) $cs = $m[1];
+	elseif ( preg_match( '/<meta[^>]+charset=["\']?([\w-]+)/i', $body, $m ) ) $cs = $m[1];
+	if ( ( $cs && ! preg_match( '/utf-?8/i', $cs ) ) || ( ! $cs && ! mb_check_encoding( $body, 'UTF-8' ) ) ) {
+		$body = mb_convert_encoding( $body, 'UTF-8', $cs && ! preg_match( '/iso-8859-1|latin/i', $cs ) ? $cs : 'Windows-1252' );
+	}
+	return preg_replace( '/(<meta[^>]+charset=["\']?)[\w-]+/i', '${1}utf-8', $body );
 }
 
 function ac_imp_dom( $html ) {
 	$dom = new DOMDocument();
 	libxml_use_internal_errors( true );
-	if ( ! preg_match( '/<meta[^>]+charset/i', $html ) ) $html = '<?xml encoding="UTF-8">' . $html;
-	$dom->loadHTML( $html );
+	$dom->loadHTML( '<?xml encoding="UTF-8">' . $html );
 	libxml_clear_errors();
 	return $dom;
 }
@@ -44,24 +51,38 @@ function ac_imp_abs( $href, $base ) {
 	if ( 0 === strpos( $href, '//' ) ) return ( $p['scheme'] ?? 'https' ) . ':' . $href;
 	if ( '/' === $href[0] ) return $root . $href;
 	$dir = isset( $p['path'] ) ? preg_replace( '#/[^/]*$#', '/', $p['path'] ) : '/';
-	return $root . $dir . $href;
+	$path = $dir . $href;
+	while ( false !== strpos( $path, '/./' ) ) $path = str_replace( '/./', '/', $path );
+	while ( preg_match( '#/[^/]+/\.\./#', $path ) ) $path = preg_replace( '#/[^/]+/\.\./#', '/', $path, 1 );
+	return $root . $path;
 }
 
-/** Testo leggibile di una pagina (senza menu, script, piè di pagina). */
+/** Testo leggibile di una pagina (senza menu, script, piè di pagina), diviso in blocchi. */
 function ac_imp_text( DOMDocument $dom ) {
 	$xp = new DOMXPath( $dom );
-	foreach ( $xp->query( '//script|//style|//noscript|//nav|//header|//footer|//form|//svg|//iframe' ) as $n ) $n->parentNode->removeChild( $n );
+	foreach ( iterator_to_array( $xp->query( '//script|//style|//noscript|//nav|//header|//footer|//form|//svg|//iframe|//select|//*[contains(@class,"menu") or contains(@class,"Menu") or contains(@id,"menu")]' ) ) as $n ) {
+		if ( $n->parentNode ) $n->parentNode->removeChild( $n );
+	}
 	$main = $xp->query( '//main|//article|//*[@role="main"]' )->item( 0 );
 	$root = $main ? $main : $dom->getElementsByTagName( 'body' )->item( 0 );
 	if ( ! $root ) return '';
-	$out = array();
-	foreach ( $xp->query( './/p|.//h1|.//h2|.//h3|.//li', $root ) as $n ) {
-		$t = trim( preg_replace( '/\s+/u', ' ', $n->textContent ) );
-		if ( mb_strlen( $t ) > 2 ) $out[] = $t;
+	$blocks = array_flip( array( 'p', 'div', 'td', 'th', 'li', 'dd', 'section', 'article', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'body', 'main' ) );
+	$bucket = array();
+	$order  = array();
+	foreach ( $xp->query( './/text()', $root ) as $t ) {
+		$a = $t->parentNode;
+		while ( $a && ! isset( $blocks[ strtolower( $a->nodeName ) ] ) ) $a = $a->parentNode;
+		if ( ! $a ) continue;
+		$k = spl_object_id( $a );
+		if ( ! isset( $bucket[ $k ] ) ) { $bucket[ $k ] = ''; $order[] = $k; }
+		$bucket[ $k ] .= ' ' . $t->nodeValue;
 	}
-	$text = implode( "\n", array_unique( $out ) );
-	if ( mb_strlen( $text ) < 200 ) $text = trim( preg_replace( '/\s+/u', ' ', $root->textContent ) );
-	return mb_substr( $text, 0, 15000 );
+	$out = array();
+	foreach ( $order as $k ) {
+		$txt = trim( preg_replace( '/\s+/u', ' ', str_replace( "\xC2\xA0", ' ', $bucket[ $k ] ) ) );
+		if ( mb_strlen( $txt ) >= 60 && preg_match_all( '/\p{L}+/u', $txt ) >= 10 ) $out[] = $txt;
+	}
+	return mb_substr( implode( "\n", array_unique( $out ) ), 0, 15000 );
 }
 
 function ac_imp_meta( DOMDocument $dom, $names ) {
