@@ -200,6 +200,7 @@ add_action( 'wp_ajax_ac_artist_import', function () {
 	$out['seo_kw'] = $name;
 	if ( empty( $out['seo_desc'] ) ) $out['seo_desc'] = function_exists( 'ac_seo_trim' ) ? ac_seo_trim( $out['riassunto'] ? $out['riassunto'] : wp_strip_all_tags( $out['bio'] ), 155 ) : mb_substr( $out['riassunto'], 0, 155 );
 	if ( empty( $out['seo_title'] ) ) $out['seo_title'] = $name . ( $role ? ' – ' . $role : '' );
+	$out['bio_p'] = implode( "\n", array_map( function ( $p ) { return '<p>' . esc_html( trim( $p ) ) . '</p>'; }, array_filter( preg_split( '/\n\s*\n/', $out['bio'] ) ) ) );
 	$out['bio_html'] = implode( '', array_map( function ( $p ) { return '<!-- wp:paragraph --><p>' . esc_html( trim( $p ) ) . '</p><!-- /wp:paragraph -->'; }, array_filter( preg_split( '/\n\s*\n/', $out['bio'] ) ) ) );
 	wp_send_json_success( $out );
 } );
@@ -227,7 +228,8 @@ add_action( 'wp_ajax_ac_artist_image', function () {
 	update_post_meta( $id, '_ac_source', $url ); // da dove viene la foto
 	$role = (string) get_post_meta( $post_id, '_ac_role', true );
 	update_post_meta( $id, '_wp_attachment_image_alt', get_the_title( $post_id ) . ( $role ? ', ' . $role : '' ) ); // testo alternativo (Yoast lo controlla)
-	wp_send_json_success( array( 'id' => $id, 'thumb' => wp_get_attachment_image_url( $id, 'medium' ) ) );
+	set_post_thumbnail( $post_id, $id );
+	wp_send_json_success( array( 'id' => $id, 'thumb' => wp_get_attachment_image_url( $id, 'medium' ), 'box' => _wp_post_thumbnail_html( $id, $post_id ) ) );
 } );
 
 /** Pulsante e anteprima nel box "Dettagli artista". */
@@ -254,7 +256,8 @@ function ac_artist_import_ui( $post ) {
 		var $ = function(id){ return document.getElementById(id); }, data = null;
 		var nonce = <?php echo wp_json_encode( wp_create_nonce( 'ac_artist_import' ) ); ?>, pid = <?php echo (int) $post->ID; ?>;
 		function post(action, extra){ var fd = new FormData(); fd.append('action', action); fd.append('_ajax_nonce', nonce); fd.append('post_id', pid); for (var k in extra) fd.append(k, extra[k]); return fetch(ajaxurl, {method:'POST', body:fd, credentials:'same-origin'}).then(function(r){ return r.json(); }); }
-		function ed(){ return window.wp && wp.data && wp.data.select('core/editor') ? wp.data : null; }
+		// Editor a blocchi solo se la pagina lo usa davvero (qui di solito c'è l'editor classico).
+		function ed(){ return document.body.classList.contains('block-editor-page') && window.wp && wp.data && wp.data.select('core/editor') ? wp.data : null; }
 		$('ac-imp-go').addEventListener('click', function(){
 			var url = (document.querySelector('[name="ac_website"]') || {}).value || '';
 			if (!url) { alert('Inserisci prima il sito web.'); return; }
@@ -280,6 +283,10 @@ function ac_artist_import_ui( $post ) {
 							if (!r.success) { b.disabled = false; b.textContent = 'Usa questa foto'; alert(r.data || 'Errore'); return; }
 							b.textContent = 'Foto impostata ✓';
 							if (ed()) wp.data.dispatch('core/editor').editPost({featured_media: r.data.id});
+							else {
+								var inp = document.getElementById('_thumbnail_id'); if (inp) inp.value = r.data.id;
+								if (window.WPSetThumbnailHTML && r.data.box) window.WPSetThumbnailHTML(r.data.box);
+							}
 						});
 					});
 					box.appendChild(d);
@@ -289,7 +296,7 @@ function ac_artist_import_ui( $post ) {
 		$('ac-imp-sum-use').addEventListener('click', function(){
 			if (!data || !data.riassunto) return;
 			if (ed()) wp.data.dispatch('core/editor').editPost({excerpt: data.riassunto});
-			else { var ex = document.getElementById('excerpt'); if (ex) ex.value = data.riassunto; }
+			else { var ex = document.getElementById('excerpt'); if (ex) { ex.value = data.riassunto; ex.dispatchEvent(new Event('input', {bubbles:true})); } }
 			this.textContent = 'Riassunto inserito ✓';
 		});
 		$('ac-imp-bio-use').addEventListener('click', function(){
@@ -299,7 +306,14 @@ function ac_artist_import_ui( $post ) {
 				if (cur && cur.trim() && !confirm('Il testo attuale verrà sostituito dalla biografia. Continuare?')) return;
 				wp.data.dispatch('core/block-editor').resetBlocks(wp.blocks.parse(data.bio_html));
 				wp.data.dispatch('core/editor').editPost({content: data.bio_html});
-			} else { var c = document.getElementById('content'); if (c) c.value = data.bio_html; }
+			} else {
+				var mce = window.tinymce && tinymce.get('content'), c = document.getElementById('content');
+				var cur2 = mce && !mce.isHidden() ? mce.getContent() : (c ? c.value : '');
+				if (cur2 && cur2.trim() && !confirm('Il testo attuale verrà sostituito dalla biografia. Continuare?')) return;
+				if (mce && !mce.isHidden()) { mce.setContent(data.bio_p); mce.save(); }
+				if (c) c.value = data.bio_p;
+				if (mce) mce.fire('change');
+			}
 			this.textContent = 'Biografia inserita ✓ (salva per confermare)';
 		});
 	})();
