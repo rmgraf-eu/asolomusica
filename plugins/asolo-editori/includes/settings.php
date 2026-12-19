@@ -17,6 +17,10 @@ function ae_features() {
 			'label' => __( 'Assistente AI (Gemini)', 'asolo-editori' ),
 			'desc'  => __( 'Riquadro "Assistente AI" nel concerto e ogni riferimento a Gemini (anche nell\'importazione degli artisti, che continua a funzionare senza dirlo).', 'asolo-editori' ),
 		),
+		'programma' => array(
+			'label' => __( 'Compila dal programma', 'asolo-editori' ),
+			'desc'  => __( 'Riquadro "Compila dal programma" nel concerto: dal PDF del programma propone testo, riassunto, brani e interpreti. È l\'assistente AI con un nome neutro: nessun riferimento a Gemini o all\'intelligenza artificiale.', 'asolo-editori' ),
+		),
 		'revisions' => array(
 			'label' => __( 'Revisioni', 'asolo-editori' ),
 			'desc'  => __( 'Riquadro "Revisioni", la voce "Revisioni: N" nel riquadro Pubblica e la pagina di confronto delle revisioni.', 'asolo-editori' ),
@@ -44,7 +48,7 @@ function ae_default_hidden_concerti() {
 function ae_defaults() {
 	return array(
 		'role'       => 'editor',
-		'feat'       => array_fill_keys( array_keys( ae_features() ), 0 ),
+		'feat'       => array_merge( array_fill_keys( array_keys( ae_features() ), 0 ), array( 'programma' => 1 ) ),
 		'menu_saved' => 0,
 		'menu'       => array(),
 		'boxes_off'  => array(),
@@ -143,8 +147,14 @@ function ae_box_feature( $id ) {
 /** Il riquadro va nascosto all'editore? */
 function ae_box_hidden( $id ) {
 	if ( ae_box_locked( $id ) ) return false;
+	if ( 'ac_ai' === $id ) return ! ae_feature_on( 'ai' ) && ! ae_program_on();
 	$f = ae_box_feature( $id );
 	if ( $f ) return ! ae_feature_on( $f );
 	$s = ae_settings();
 	return in_array( $id, (array) $s['boxes_off'], true );
+}
+
+/** "Compila dal programma" attivo per l'editore (assistente con nome neutro, solo se la chiave è impostata). */
+function ae_program_on() {
+	return ! ae_feature_on( 'ai' ) && ae_feature_on( 'programma' ) && function_exists( 'ac_ai_enabled' ) && ac_ai_enabled();
 }

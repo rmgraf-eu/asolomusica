@@ -160,10 +160,23 @@ add_action( 'do_meta_boxes', function ( $screen_id, $context ) {
 	if ( ! ae_is_restricted() ) return;
 	// Le funzioni riservate (AI, Yoast, revisioni, Brevo) vengono tolte del tutto.
 	// Gli altri riquadri vengono solo nascosti alla vista (vedi ae_admin_css), così i loro campi continuano a essere salvati.
+	$move = null;
 	foreach ( $wp_meta_boxes[ $screen_id ][ $context ] as $prio => $boxes ) {
 		foreach ( (array) $boxes as $id => $box ) {
-			if ( $box && ae_box_feature( $id ) && ae_box_hidden( $id ) ) $wp_meta_boxes[ $screen_id ][ $context ][ $prio ][ $id ] = false;
+			if ( ! $box || ! ae_box_feature( $id ) ) continue;
+			if ( ae_box_hidden( $id ) || ( 'ac_ai' === $id && ! ae_feature_on( 'ai' ) && ! ae_program_on() ) ) {
+				$wp_meta_boxes[ $screen_id ][ $context ][ $prio ][ $id ] = false;
+			} elseif ( 'ac_ai' === $id && ae_program_on() ) {
+				// Ben in vista: in cima alla colonna laterale, con nome chiaro.
+				$box['title'] = __( 'Compila dal programma', 'asolo-editori' );
+				$wp_meta_boxes[ $screen_id ][ $context ][ $prio ][ $id ] = false;
+				$move = $box;
+			}
 		}
+	}
+	if ( $move ) {
+		unset( $wp_meta_boxes[ $screen_id ][ $context ]['high']['ac_ai'], $wp_meta_boxes[ $screen_id ][ $context ]['core']['ac_ai'] );
+		$wp_meta_boxes[ $screen_id ][ $context ]['high'] = array( 'ac_ai' => $move ) + (array) ( $wp_meta_boxes[ $screen_id ][ $context ]['high'] ?? array() );
 	}
 }, PHP_INT_MAX, 2 );
 
@@ -212,8 +225,20 @@ add_action( 'in_admin_header', function () {
  * Assistente AI: chiuso agli editori, e nessun riferimento a Gemini
  * ========================================================= */
 foreach ( array( 'ac_ai_generate', 'ac_ai_queue', 'ac_ai_test' ) as $ae_action ) {
-	add_action( 'wp_ajax_' . $ae_action, function () {
-		if ( ae_is_restricted() && ! ae_feature_on( 'ai' ) ) wp_send_json_error( __( 'Permesso negato.', 'asolo-editori' ) );
+	add_action( 'wp_ajax_' . $ae_action, function () use ( $ae_action ) {
+		if ( ! ae_is_restricted() || ae_feature_on( 'ai' ) ) return;
+		if ( 'ac_ai_generate' !== $ae_action || ! ae_program_on() ) wp_send_json_error( __( 'Permesso negato.', 'asolo-editori' ) );
+		// "Compila dal programma": stessa funzione, ma i messaggi d'errore non nominano il servizio usato.
+		ob_start( function ( $out ) {
+			$j = json_decode( $out, true );
+			if ( ! is_array( $j ) || ! empty( $j['success'] ) || ! isset( $j['data'] ) ) return $out;
+			$msg = is_array( $j['data'] ) ? (string) ( $j['data']['msg'] ?? '' ) : (string) $j['data'];
+			if ( preg_match( '/gemini|api|modello|chiave|limite/i', $msg ) ) {
+				$msg = __( 'La lettura del programma non è riuscita in questo momento. Riprova tra qualche minuto.', 'asolo-editori' );
+				if ( is_array( $j['data'] ) ) $j['data']['msg'] = $msg; else $j['data'] = $msg;
+			}
+			return wp_json_encode( $j );
+		} );
 	}, 1 );
 }
 unset( $ae_action );
@@ -246,7 +271,8 @@ function ae_admin_css() {
 	if ( ! ae_feature_on( 'revisions' ) ) $css[] = '.misc-pub-revisions,#revisionsdiv,label[for="revisionsdiv-hide"]{display:none!important}';
 	if ( ! ae_feature_on( 'yoast' ) ) $css[] = '#wpseo_meta,.wpseo-taxonomy-metabox-postbox,.yoast-settings,#wpseo-filter,#wpseo-readability-filter,.yoast-seo-score,[class*="yoast-notice"],#wp-admin-bar-wpseo-menu{display:none!important}';
 	if ( ! ae_feature_on( 'brevo' ) ) $css[] = '[id*="wonderpush"],[class*="wonderpush"],[id*="brevo"],[class*="brevo-push"]{display:none!important}';
-	if ( ! ae_feature_on( 'ai' ) ) $css[] = '#ac_ai,label[for="ac_ai-hide"]{display:none!important}';
+	if ( ae_program_on() ) $css[] = '#ac_ai{border:2px solid #2271b1;box-shadow:0 0 0 3px rgba(34,113,177,.12)}#ac_ai .postbox-header{background:#f0f6fc}';
+	if ( ! ae_feature_on( 'ai' ) && ! ae_program_on() ) $css[] = '#ac_ai,label[for="ac_ai-hide"]{display:none!important}';
 	if ( $css ) echo "<style id=\"ae-css\">\n" . implode( "\n", $css ) . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
@@ -262,6 +288,25 @@ function ae_artist_import_js() {
 		if (!kw || !sd || !st) return;
 		var p = kw.closest('p'), d = sd.closest('p');
 		[p.previousElementSibling, p, st.closest('p'), d, d.nextElementSibling].forEach(function(e){ if (e) e.style.display = 'none'; });
+	})();
+	</script>
+	<?php
+}
+
+// "Compila dal programma": il messaggio di attesa non nomina il servizio usato.
+add_action( 'admin_footer-post.php', 'ae_program_js' );
+add_action( 'admin_footer-post-new.php', 'ae_program_js' );
+function ae_program_js() {
+	if ( ! ae_is_restricted() || ! ae_program_on() ) return;
+	$wait = __( 'Sto leggendo il programma… (fino a un minuto)', 'asolo-editori' );
+	?>
+	<script>
+	(function(){
+		var box = document.getElementById('ac_ai'); if (!box || !window.MutationObserver) return;
+		var wait = <?php echo wp_json_encode( $wait ); ?>;
+		new MutationObserver(function(){
+			box.querySelectorAll('.ac-ai-out p').forEach(function(p){ if (/gemini/i.test(p.textContent)) p.textContent = wait; });
+		}).observe(box, {childList:true, subtree:true});
 	})();
 	</script>
 	<?php
