@@ -111,8 +111,12 @@ function ac_ai_prompt( $ev ) {
 	return "Sei il redattore del sito web di un'associazione che organizza concerti di musica classica e da camera.\n"
 		. "Nel PDF allegato c'è il programma di sala (o la locandina) di questo concerto:\n$c\n"
 		. "Leggi il PDF e rispondi SOLO con un oggetto JSON con questa struttura esatta:\n"
-		. '{"sottotitolo":"","riassunto":"","testo":"","programma":[{"autore":"","titolo":"","note":""}],"interpreti":[{"nome":"","ruolo":""}],"seo_titolo":"","seo_descrizione":"","frase_chiave":""}' . "\n\n"
+		. '{"titolo":"","data":"","ora":"","ora_fine":"","luogo":"","sottotitolo":"","riassunto":"","testo":"","programma":[{"autore":"","titolo":"","note":""}],"interpreti":[{"nome":"","ruolo":""}],"seo_titolo":"","seo_descrizione":"","frase_chiave":""}' . "\n\n"
 		. "Regole:\n"
+		. "- titolo: titolo del concerto per il sito, breve (al massimo 90 caratteri): il titolo indicato nel PDF oppure gli interpreti principali con lo strumento (es. \"Elena Fabris – organo\").\n"
+		. "- data: giorno del concerto nel formato AAAA-MM-GG. Se nel PDF manca l'anno, usa l'anno più probabile a partire da oggi (" . wp_date( 'Y-m-d' ) . ").\n"
+		. "- ora e ora_fine: orario di inizio (e di fine, se indicato) nel formato HH:MM a 24 ore.\n"
+		. "- luogo: dove si svolge il concerto. Se corrisponde a uno di questi luoghi già registrati, scrivi il nome ESATTAMENTE come in elenco; altrimenti scrivi il nome come nel PDF, seguito da \" - \" e la città (es. \"Chiesa di San Martino - Loreo\"). Luoghi registrati: " . ac_ai_luoghi_list() . "\n"
 		. "- testo: presentazione del concerto in italiano, circa $words parole, da 2 a 4 paragrafi separati da una riga vuota. Testo semplice, senza titoli, elenchi o markdown. Parla del programma, degli interpreti e del contesto usando SOLO informazioni presenti nel PDF; riscrivi con parole tue, non copiare frasi intere. Non ripetere data, ora e luogo (sono già mostrati nella pagina).\n"
 		. "- sottotitolo: al massimo 80 caratteri, per esempio l'organico o i compositori principali (\"Violoncello solo\", \"Musiche di Mozart e Brahms\").\n"
 		. "- riassunto: una o due frasi, al massimo 220 caratteri, per le anteprime.\n"
@@ -132,7 +136,16 @@ function ac_ai_normalize( $raw ) {
 	$d   = json_decode( $raw, true );
 	if ( ! is_array( $d ) ) return new WP_Error( 'json', 'Risposta di Gemini non leggibile. Riprova.' );
 	$s   = function ( $v ) { return is_string( $v ) ? trim( wp_strip_all_tags( $v ) ) : ''; };
+	$date = $s( $d['data'] ?? '' );
+	$time = $s( $d['ora'] ?? '' );
+	$tend = $s( $d['ora_fine'] ?? '' );
 	$out = array(
+		'titolo'      => mb_substr( $s( $d['titolo'] ?? '' ), 0, 120 ),
+		'data_conc'   => preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : '',
+		'ora'         => preg_match( '/^\d{1,2}[:.]\d{2}$/', $time ) ? sprintf( '%02d:%s', (int) $time, substr( $time, -2 ) ) : '',
+		'ora_fine'    => preg_match( '/^\d{1,2}[:.]\d{2}$/', $tend ) ? sprintf( '%02d:%s', (int) $tend, substr( $tend, -2 ) ) : '',
+		'luogo'       => mb_substr( $s( $d['luogo'] ?? '' ), 0, 150 ),
+		'luogo_id'    => 0,
 		'sottotitolo' => $s( $d['sottotitolo'] ?? '' ),
 		'riassunto'   => $s( $d['riassunto'] ?? '' ),
 		'testo'       => trim( preg_replace( "/\n{3,}/", "\n\n", str_replace( "\r", '', $s( $d['testo'] ?? '' ) ) ) ),
@@ -152,7 +165,37 @@ function ac_ai_normalize( $raw ) {
 		$row = array( 'nome' => $s( $r['nome'] ?? '' ), 'ruolo' => $s( $r['ruolo'] ?? '' ) );
 		if ( $row['nome'] ) $out['interpreti'][] = $row;
 	}
+	if ( $out['luogo'] ) $out['luogo_id'] = ac_ai_match_luogo( $out['luogo'] );
 	return $out;
+}
+
+/** Elenco dei luoghi registrati, per il prompt. */
+function ac_ai_luoghi_list() {
+	$t = get_terms( array( 'taxonomy' => AC_TAX_LUOGO, 'hide_empty' => false, 'fields' => 'names' ) );
+	if ( is_wp_error( $t ) || ! $t ) return '(nessuno)';
+	return implode( '; ', array_map( 'html_entity_decode', $t ) );
+}
+
+/** Forma semplificata di un nome per i confronti (minuscole, senza accenti e punteggiatura). */
+function ac_ai_norm( $s ) {
+	$s = strtolower( remove_accents( html_entity_decode( (string) $s, ENT_QUOTES ) ) );
+	return trim( preg_replace( '/[^a-z0-9]+/', ' ', $s ) );
+}
+
+/** Trova il luogo registrato che corrisponde al nome (0 se nessuno). */
+function ac_ai_match_luogo( $name ) {
+	$n = ac_ai_norm( $name );
+	if ( '' === $n ) return 0;
+	$terms = get_terms( array( 'taxonomy' => AC_TAX_LUOGO, 'hide_empty' => false ) );
+	if ( is_wp_error( $terms ) ) return 0;
+	$best = 0; $score = 0;
+	foreach ( $terms as $t ) {
+		$tn = ac_ai_norm( $t->name );
+		if ( $tn === $n ) return (int) $t->term_id;
+		similar_text( $tn, $n, $pct );
+		if ( $pct > $score ) { $score = $pct; $best = (int) $t->term_id; }
+	}
+	return $score >= 88 ? $best : 0;
 }
 
 /** Genera la proposta per un concerto e la salva in _ac_ai_suggestion. */
@@ -197,7 +240,19 @@ function ac_ai_apply( $post_id, $s, $only_empty = true ) {
 		$changed[] = 'testo';
 	}
 	if ( $s['riassunto'] && ( ! $only_empty || ! $post->post_excerpt ) ) { $upd['post_excerpt'] = $s['riassunto']; $changed[] = 'riassunto'; }
+	if ( ! empty( $s['titolo'] ) && '' === trim( $post->post_title ) ) { $upd['post_title'] = $s['titolo']; $changed[] = 'titolo'; }
 	if ( count( $upd ) > 1 ) wp_update_post( $upd );
+	if ( ! empty( $s['data_conc'] ) && ! get_post_meta( $post_id, '_ac_date', true ) ) {
+		update_post_meta( $post_id, '_ac_date', $s['data_conc'] );
+		if ( ! empty( $s['ora'] ) ) update_post_meta( $post_id, '_ac_time', $s['ora'] );
+		if ( ! empty( $s['ora_fine'] ) ) update_post_meta( $post_id, '_ac_end_time', $s['ora_fine'] );
+		$changed[] = 'data';
+	}
+	if ( ! empty( $s['luogo'] ) && ! wp_get_object_terms( $post_id, AC_TAX_LUOGO, array( 'fields' => 'ids' ) ) ) {
+		$lid = ! empty( $s['luogo_id'] ) ? (int) $s['luogo_id'] : 0;
+		if ( ! $lid ) { $t = wp_insert_term( $s['luogo'], AC_TAX_LUOGO ); $lid = is_wp_error( $t ) ? 0 : (int) $t['term_id']; }
+		if ( $lid ) { wp_set_object_terms( $post_id, array( $lid ), AC_TAX_LUOGO ); $changed[] = 'luogo'; }
+	}
 	if ( $s['sottotitolo'] && ( ! $only_empty || ! get_post_meta( $post_id, '_ac_subtitle', true ) ) ) { update_post_meta( $post_id, '_ac_subtitle', $s['sottotitolo'] ); $changed[] = 'sottotitolo'; }
 	$prog = get_post_meta( $post_id, '_ac_program', true );
 	if ( $s['programma'] && ( ! $only_empty || empty( $prog ) ) ) { update_post_meta( $post_id, '_ac_program', $s['programma'] ); $changed[] = 'programma'; }

@@ -52,7 +52,7 @@ function ac_box_when( $post ) {
 	<hr>
 	<div class="ac-grid">
 		<p><label><input type="checkbox" name="ac_featured" value="1" <?php checked( '1', (string) $m( '_ac_featured' ) ); ?>> In evidenza</label></p>
-		<p class="ac-span3"><label>Colore personalizzato <small>(vuoto = colore della rassegna)</small><br><input type="text" name="ac_color" value="<?php echo esc_attr( $m( '_ac_color' ) ); ?>" class="ac-color"></label></p>
+		<p class="ac-span3"><label>Colore personalizzato <small>(vuoto = colore della rassegna)</small><br><input type="text" name="ac_color" value="<?php echo esc_attr( ( in_array( $post->post_status, array( 'auto-draft', 'draft' ), true ) && ! $m( '_ac_color' ) ) ? AC_DEFAULT_COLOR : $m( '_ac_color' ) ); ?>" class="ac-color" data-default-color="<?php echo esc_attr( AC_DEFAULT_COLOR ); ?>"></label></p>
 	</div>
 	<?php
 }

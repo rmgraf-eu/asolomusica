@@ -128,6 +128,10 @@ jQuery(function ($) {
     if (!s) return;
     var h = '<div class="ac-ai-res"><p class="ac-ai-meta">Proposta' + (s.fonte ? ' da <b>' + esc(s.fonte) + '</b>' : '') + (s.data ? ' · ' + esc(s.data) : '') + '</p>';
     var part = function (key, label, html) { if (!html) return ''; return '<details class="ac-ai-part" open><summary><label><input type="checkbox" data-k="' + key + '" checked> ' + label + '</label></summary><div>' + html + '</div></details>'; };
+    h += part('titolo', 'Titolo', s.titolo ? esc(s.titolo) : '');
+    var quando = s.data_conc ? esc(s.data_conc.split('-').reverse().join('/')) + (s.ora ? ', ore ' + esc(s.ora) : '') + (s.ora_fine ? '–' + esc(s.ora_fine) : '') : '';
+    h += part('quando', 'Data e ora', quando);
+    h += part('luogo', 'Luogo', s.luogo ? esc(s.luogo) + (s.luogo_id ? ' <small>(già in elenco)</small>' : ' <small>(nuovo: verrà creato al salvataggio)</small>') : '');
     h += part('sottotitolo', 'Sottotitolo', s.sottotitolo ? esc(s.sottotitolo) : '');
     h += part('riassunto', 'Riassunto', s.riassunto ? esc(s.riassunto) : '');
     h += part('testo', 'Testo', s.testo ? s.testo.split(/\n\s*\n/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') : '');
@@ -157,6 +161,18 @@ jQuery(function ($) {
     var res = box.find('.ac-ai-res'), s = box.find('.ac-ai-out').data('sugg'), on = {};
     res.find('input[data-k]').each(function () { on[$(this).data('k')] = this.checked; });
     var done = [];
+    if (on.titolo && s.titolo) { var ti = $('#title'); if (!$.trim(ti.val()) || confirm('Sostituire il titolo attuale con "' + s.titolo + '"?')) { ti.val(s.titolo).trigger('input'); $('#title-prompt-text').addClass('screen-reader-text'); done.push('titolo'); } }
+    if (on.quando && s.data_conc) {
+      $('input[name=ac_date]').val(s.data_conc);
+      if (s.ora) { $('input[name=ac_time]').val(s.ora); $('input[name=ac_allday]').prop('checked', false); }
+      if (s.ora_fine) $('input[name=ac_end_time]').val(s.ora_fine);
+      done.push('data e ora');
+    }
+    if (on.luogo && s.luogo) {
+      if (s.luogo_id && $('select[name=ac_luogo] option[value="' + s.luogo_id + '"]').length) { $('select[name=ac_luogo]').val(String(s.luogo_id)).trigger('change'); $('input[name=ac_luogo_new]').val(''); }
+      else { $('select[name=ac_luogo]').val('0'); $('input[name=ac_luogo_new]').val(s.luogo); }
+      done.push('luogo');
+    }
     if (on.sottotitolo && s.sottotitolo) { $('input[name=ac_subtitle]').val(s.sottotitolo); done.push('sottotitolo'); }
     if (on.riassunto && s.riassunto) { $('#excerpt').val(s.riassunto); done.push('riassunto'); }
     if (on.testo && s.testo) {
