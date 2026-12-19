@@ -153,6 +153,15 @@ function ac_box_program( $post ) {
 	<?php
 }
 
+/*
+ * Un concerto ancora senza titolo e senza testo (es. appena caricato il PDF del programma, da compilare dopo)
+ * va salvato lo stesso: WordPress altrimenti scarta il salvataggio in silenzio e i campi si perdono.
+ */
+add_filter( 'wp_insert_post_empty_content', function ( $empty, $postarr ) {
+	if ( $empty && isset( $postarr['post_type'] ) && AC_PT === $postarr['post_type'] && isset( $_POST['ac_nonce'] ) ) return false; // phpcs:ignore WordPress.Security.NonceVerification
+	return $empty;
+}, 10, 2 );
+
 add_action( 'save_post_' . AC_PT, function ( $post_id ) {
 	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
 	if ( ! isset( $_POST['ac_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ac_nonce'] ) ), 'ac_save_concert' ) ) return;
