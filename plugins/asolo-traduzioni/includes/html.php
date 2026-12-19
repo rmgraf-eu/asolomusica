@@ -68,6 +68,23 @@ function at_has_block_child( DOMElement $el ) {
 	return false;
 }
 
+/**
+ * Righe fatte di "celle" affiancate senza testo tra loro (es. <li><b>Etichetta</b><span>Valore</span></li>):
+ * ogni parte si traduce da sola, altrimenti DeepL sposta le parole da una cella all'altra.
+ */
+function at_is_cells( DOMElement $el ) {
+	$elements = 0;
+	foreach ( $el->childNodes as $c ) {
+		if ( $c instanceof DOMText ) {
+			if ( '' !== trim( $c->nodeValue ) ) return false;
+		} elseif ( $c instanceof DOMElement ) {
+			if ( 'br' === strtolower( $c->nodeName ) ) return false;
+			$elements++;
+		}
+	}
+	return $elements >= 2;
+}
+
 function at_inner_html( DOMElement $el ) {
 	$h = '';
 	foreach ( $el->childNodes as $c ) $h .= $el->ownerDocument->saveHTML( $c );
@@ -97,7 +114,7 @@ function at_collect( DOMNode $node, array &$units ) {
 		if ( at_skip_el( $node ) ) return;
 		at_collect_attrs( $node, $units );
 		$name = strtolower( $node->nodeName );
-		if ( 'html' !== $name && 'body' !== $name && ! at_has_block_child( $node ) ) {
+		if ( 'html' !== $name && 'body' !== $name && ! at_has_block_child( $node ) && ! at_is_cells( $node ) ) {
 			$inner = at_inner_html( $node );
 			// I discendenti hanno attributi (alt, title, value…) da tradurre anche loro.
 			foreach ( $node->getElementsByTagName( '*' ) as $d ) at_collect_attrs( $d, $units );
