@@ -97,6 +97,9 @@ function ae_always_allowed( $slug ) {
 
 /** Chiave di una voce di menu nelle impostazioni. */
 function ae_menu_key( $parent, $slug = '' ) {
+	// WordPress scrive alcuni indirizzi con "&amp;": si usa sempre la forma con "&".
+	$parent = html_entity_decode( (string) $parent, ENT_QUOTES );
+	$slug   = html_entity_decode( (string) $slug, ENT_QUOTES );
 	return '' === $slug ? 'T:' . $parent : 'S:' . $parent . '>' . $slug;
 }
 
@@ -158,3 +161,20 @@ function ae_box_hidden( $id ) {
 function ae_program_on() {
 	return ! ae_feature_on( 'ai' ) && ae_feature_on( 'programma' ) && function_exists( 'ac_ai_enabled' ) && ac_ai_enabled();
 }
+
+/**
+ * 1.2.0: nella 1.1.0 le voci Rassegne, Luoghi e Stagioni non restavano salvate (indirizzi con "&amp;").
+ * Le si rimette una volta sola, come previsto dalle impostazioni consigliate.
+ */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ae_version' ) === AE_VERSION ) return;
+	$s = get_option( AE_OPTION );
+	if ( is_array( $s ) && ! empty( $s['menu_saved'] ) && in_array( ae_menu_key( AE_CONCERTI_MENU ), (array) $s['menu'], true ) ) {
+		foreach ( array( 'ac_rassegna', 'ac_luogo', 'ac_stagione' ) as $t ) {
+			$k = ae_menu_key( AE_CONCERTI_MENU, 'edit-tags.php?taxonomy=' . $t . '&post_type=ac_concerto' );
+			if ( ! in_array( $k, $s['menu'], true ) ) $s['menu'][] = $k;
+		}
+		update_option( AE_OPTION, $s, false );
+	}
+	update_option( 'ae_version', AE_VERSION, false );
+} );

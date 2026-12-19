@@ -169,7 +169,8 @@ add_action( 'do_meta_boxes', function ( $screen_id, $context ) {
 			} elseif ( 'ac_ai' === $id && ae_program_on() ) {
 				// Ben in vista: in cima alla colonna laterale, con nome chiaro.
 				$box['title'] = __( 'Compila dal programma', 'asolo-editori' );
-				$wp_meta_boxes[ $screen_id ][ $context ][ $prio ][ $id ] = false;
+				// Va tolto del tutto (non "false"), altrimenti con un ordine dei riquadri salvato dall'utente WordPress lo considera rimosso.
+				unset( $wp_meta_boxes[ $screen_id ][ $context ][ $prio ][ $id ] );
 				$move = $box;
 			}
 		}
@@ -311,3 +312,29 @@ function ae_program_js() {
 	</script>
 	<?php
 }
+
+// "Compila dal programma" ben in vista: un riquadro sotto il titolo del concerto.
+add_action( 'edit_form_after_title', function ( $post ) {
+	if ( 'ac_concerto' !== $post->post_type || ! ae_is_restricted() || ! ae_program_on() ) return;
+	$has_pdf = get_post_meta( $post->ID, '_ac_program_pdf', true ) || get_post_meta( $post->ID, '_ac_poster_pdf', true );
+	?>
+	<div id="ae-program" style="margin:14px 0 4px;padding:14px 16px;background:#f0f6fc;border:2px solid #2271b1;border-radius:6px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+		<div style="flex:1 1 380px">
+			<strong style="font-size:15px"><?php esc_html_e( 'Compila il concerto dal programma di sala', 'asolo-editori' ); ?></strong><br>
+			<?php if ( $has_pdf ) : ?>
+				<?php esc_html_e( 'Il PDF del programma c\'è: premi il pulsante e controlla la proposta (testo, riassunto, brani, interpreti) prima di inserirla.', 'asolo-editori' ); ?>
+			<?php else : ?>
+				<?php esc_html_e( '1. Carica il PDF in "Documenti (PDF)" → Programma di sala. 2. Premi "Salva bozza" (o "Aggiorna"). 3. Torna qui e premi "Compila dal programma".', 'asolo-editori' ); ?>
+			<?php endif; ?>
+		</div>
+		<button type="button" class="button button-primary button-hero" id="ae-program-go"><?php echo $has_pdf ? esc_html__( 'Compila dal programma', 'asolo-editori' ) : esc_html__( 'Carica il programma', 'asolo-editori' ); ?></button>
+	</div>
+	<script>
+	document.getElementById('ae-program-go').addEventListener('click', function(){
+		var go = document.querySelector('#ac_ai .ac-ai-go'), box = document.getElementById(go ? 'ac_ai' : 'ac_docs');
+		if (box) { box.classList.remove('closed'); box.scrollIntoView({behavior:'smooth', block:'center'}); }
+		if (go) go.click(); else { var f = document.querySelector('[name="ac_program_pdf"]'); if (f) f.focus(); }
+	});
+	</script>
+	<?php
+} );
