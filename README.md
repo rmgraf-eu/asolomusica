@@ -6,6 +6,7 @@ Tema e plugin su misura per il restyling di asolomusica.com. Autore: **Rendart**
 |---|---|---|
 | `themes/asolomusica` | Tema "Asolo Musica" (tutti i file in un'unica cartella, senza sottocartelle) | `wp-content/themes/asolomusica` |
 | `plugins/asolo-concerti` | Plugin "Asolo Concerti": concerti, rassegne, luoghi, artisti, lista d'attesa, assistente Gemini | `wp-content/plugins/asolo-concerti` |
+| `plugins/asolo-editori` | Plugin "Asolo Accesso Editori": gli editori vedono solo concerti, articoli e ciò che si concede da Impostazioni → Accesso editori | `wp-content/plugins/asolo-editori` |
 | `plugins/recupera-pagine-betheme` | Plugin "Recupera pagine BeTheme": recupera il contenuto delle vecchie pagine Muffin Builder | `wp-content/plugins/recupera-pagine-betheme` |
 
 ## Installare un aggiornamento
