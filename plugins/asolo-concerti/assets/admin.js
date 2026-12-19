@@ -18,6 +18,10 @@ jQuery(function ($) {
   });
   $('.ac-sortable tbody').sortable({ handle: '.ac-handle', axis: 'y' });
 
+  // La data serve per pubblicare, non per salvare una bozza (es. per compilare prima dal programma).
+  $('#save-post').on('mousedown keydown', function () { $('input[name="ac_date"]').prop('required', false); });
+  $('#publish').on('mousedown keydown', function () { $('input[name="ac_date"]').prop('required', true); });
+
   // Immagini di rassegne e luoghi
   $(document).on('click', '.ac-media-pick', function (e) {
     e.preventDefault();
