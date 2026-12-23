@@ -77,6 +77,7 @@ add_shortcode( 'mappa_luoghi', function ( $atts ) {
 		'testo'    => 'Tutti i luoghi dei nostri concerti: avvicina la mappa, scegli una rassegna e scopri i prossimi appuntamenti.',
 		'pulsante' => 'Apri la mappa',
 		'altezza'  => 560,
+		'aperta'   => 'no',
 	), $atts, 'mappa_luoghi' );
 	$cfg = array(
 		'ajax' => admin_url( 'admin-ajax.php?action=ac_map' ),
@@ -86,7 +87,7 @@ add_shortcode( 'mappa_luoghi', function ( $atts ) {
 	);
 	ob_start();
 	?>
-	<div class="ac-map" data-cfg="<?php echo esc_attr( wp_json_encode( $cfg ) ); ?>" style="--ac-map-h:<?php echo (int) $a['altezza']; ?>px">
+	<div class="ac-map<?php echo ac_yes( $a['aperta'] ) ? ' is-auto' : ''; ?>" data-cfg="<?php echo esc_attr( wp_json_encode( $cfg ) ); ?>" style="--ac-map-h:<?php echo (int) $a['altezza']; ?>px">
 		<?php if ( $a['titolo'] ) : ?><h2 class="ac-block-title"><?php echo esc_html( $a['titolo'] ); ?></h2><?php endif; ?>
 		<div class="ac-map-cover">
 			<?php if ( $a['testo'] ) : ?><p><?php echo esc_html( $a['testo'] ); ?></p><?php endif; ?>
@@ -113,6 +114,8 @@ function ac_map_assets() {
 		?>
 		<style>
 		.ac-map{margin:2rem 0}
+		.ac-map.is-auto .ac-map-cover{min-height:var(--ac-map-h,560px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+		.ac-map.is-auto .ac-map-cover>*{display:none}
 		.ac-map-cover{background:var(--ivory,#f6f1e7);border:1px solid var(--line,#e5dccb);border-radius:var(--radius,14px);padding:2.4rem;text-align:center}
 		.ac-map-cover p{max-width:560px;margin:0 auto 1.2rem}
 		.ac-map-note{font-size:.8rem;opacity:.7;margin-top:1rem!important}
@@ -170,8 +173,17 @@ function ac_map_assets() {
 						}
 						sel.addEventListener('change', draw);
 						draw();
-					}).catch(function(){ btn.disabled = false; btn.textContent = 'Riprova'; });
+					}).catch(function(){ box.classList.remove('is-auto'); btn.disabled = false; btn.textContent = 'Riprova'; });
 				});
+				// Mappa già aperta: si carica dopo il resto della pagina, quando è visibile.
+				if (box.classList.contains('is-auto')) {
+					var start = function(){
+						if (!('IntersectionObserver' in window)) { btn.click(); return; }
+						var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); btn.click(); } }, {rootMargin: '300px'});
+						io.observe(box);
+					};
+					if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+				}
 			});
 		})();
 		</script>

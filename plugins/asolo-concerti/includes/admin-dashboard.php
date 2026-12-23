@@ -536,7 +536,7 @@ function ac_page_shortcodes() {
 		array( '[prossimo_concerto]', 'Scheda grande del prossimo concerto, con conto alla rovescia.', 'rassegna="…" · etichetta="Prossimo concerto" · countdown="si|no"' ),
 		array( '[conto_alla_rovescia]', 'Solo il conto alla rovescia al prossimo concerto.', 'rassegna="…" · id="ID concerto"' ),
 		array( '[concerto id="123"]', 'Scheda di un singolo concerto.', 'id="ID" · stile="scheda|grande"' ),
-		array( '[mappa_luoghi]', 'Mappa interattiva dei luoghi (OpenStreetMap), caricata solo quando il visitatore la apre. Mostra i luoghi con coordinate (Concerti → Mappa luoghi).', 'titolo="…" · testo="…" · pulsante="Apri la mappa" · altezza="560"' ),
+		array( '[mappa_luoghi]', 'Mappa interattiva dei luoghi (OpenStreetMap), caricata solo quando il visitatore la apre. Mostra i luoghi con coordinate (Concerti → Mappa luoghi).', 'titolo="…" · testo="…" · pulsante="Apri la mappa" · altezza="560" · aperta="si" (si apre da sola quando è visibile)' ),
 		array( '[rassegne]', 'Riquadri delle rassegne con il numero di concerti in programma.', 'solo_home="si|no" · limite="4"' ),
 		array( '[programma]', 'Programma musicale del concerto (dentro la pagina del concerto, o con id).', 'id="ID" · titolo="Programma"' ),
 		array( '[interpreti]', 'Interpreti del concerto.', 'id="ID" · titolo="Interpreti"' ),
