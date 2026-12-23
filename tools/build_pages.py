@@ -207,13 +207,13 @@ pages["contatti"] = doc(
 pages["calendario"] = "<!-- am:template template-calendario.php -->\n"
 
 # ------------------------------------------------------------------ Pattern del tema
-# Pagina "Rassegne": l'immagine {{MAPPA}} viene sostituita dallo script che crea la pagina (tools/crea-pagina-rassegne.php)
+# Pagina "Rassegne": la mappa è stata caricata nei Media da tools/crea-pagina-rassegne.php
 pages["rassegne"] = doc(
     intro("Le nostre rassegne", "Un anno di musica, in tutto il Veneto",
           "Asolo Musica organizza ogni anno più di venti rassegne e festival: dalla musica da camera degli Incontri Asolani agli organi storici del Polesine e del Vicentino, dalla laguna di Venezia con Lo Squero alle valli dell'Agordino. Ogni rassegna ha il suo carattere, i suoi luoghi e la sua stagione: scegli quella che ti interessa e scopri il programma.",
           [button("Calendario dei concerti", "/calendario/"), button("Prossimi concerti", "#prossimi-concerti", outline=True)]),
     section(stats([("23", "rassegne e festival"), ("900+", "concerti dal 2017"), ("170+", "luoghi in tutto il Veneto")])),
-    section(img("{{MAPPA}}", "Mappa del Veneto con le città delle rassegne di Asolo Musica", "am-map-rassegne")),
+    section(img("/wp-content/uploads/2026/12/mappa-rassegne.png", "Mappa del Veneto con le città delle rassegne di Asolo Musica", "am-map-rassegne")),
     section(h("Tutte le rassegne"), shortcode("[rassegne]")),
     section(h("Prossimi concerti", anchor="prossimi-concerti"),
             shortcode('[concerti vista="elenco" limite="6" filtri="no" selettore="no" vuoto="Il nuovo programma sarà pubblicato a breve."]'),
