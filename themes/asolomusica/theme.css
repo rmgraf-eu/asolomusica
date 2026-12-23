@@ -230,6 +230,14 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .fest h3{font-size:clamp(1.8rem,2.6vw,2.4rem);margin-bottom:12px}
 .fest-text{font-size:.92rem;opacity:.82;margin-bottom:18px;font-weight:300}
 .fest-link{font-size:.84rem;font-weight:500;border-bottom:1px solid var(--gold-2);padding-bottom:2px}
+/* Schede rassegne: testo sempre chiaro, anche dentro le pagine e sopra le locandine */
+.fest,.entry-content a.fest{color:#fff;text-decoration:none}
+.fest h3,.entry-content .fest h3{color:#fff;margin-top:0}
+.fest .fest-text,.entry-content .fest .fest-text{color:rgba(255,255,255,.88)}
+.entry-content .fest-grid{margin:1.5rem 0}
+.fest.has-img .fest-img{background-position:center top}
+.fest.has-img::after{background:linear-gradient(180deg,rgba(var(--ink-rgb),.2) 0%,rgba(var(--ink-rgb),.72) 42%,rgba(var(--ink-rgb),.96) 78%),linear-gradient(0deg,color-mix(in srgb,var(--accent) 45%,transparent),transparent 55%);opacity:1}
+.fest.has-img .fest-body{text-shadow:0 1px 12px rgba(0,0,0,.55)}
 
 /* ---------- Focus ---------- */
 .focus{display:grid;grid-template-columns:1.1fr 1fr;min-height:640px;background:var(--ivory)}
@@ -317,7 +325,7 @@ h1 em,h2 em,h3 em{font-style:italic;color:var(--gold-2)}
 .entry-content h2{font-size:clamp(1.9rem,3vw,2.5rem);margin-top:1.6em;color:var(--ink)}
 .entry-content h3{font-size:1.7rem;margin-top:1.4em;color:var(--ink)}
 .entry-content h4{font-size:1.35rem;margin-top:1.2em;color:var(--ink)}
-.entry-content a:not(.btn):not(.icon-btn):not(.wp-block-button__link){color:var(--bordeaux);text-decoration:underline;text-underline-offset:3px}
+.entry-content a:not(.btn):not(.icon-btn):not(.wp-block-button__link):not(.fest){color:var(--bordeaux);text-decoration:underline;text-underline-offset:3px}
 .entry-content a.btn,.entry-content .vc_btn3{text-decoration:none}
 .entry-content ul,.entry-content ol{padding-left:1.3em}
 .entry-content li+li{margin-top:.35em}
