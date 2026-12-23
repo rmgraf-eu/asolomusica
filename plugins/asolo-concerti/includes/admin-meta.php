@@ -296,6 +296,8 @@ function ac_term_fields() {
 			'ac_citta'     => array( 'text', 'Città', 'Es. Venezia' ),
 			'ac_arrivo'    => array( 'textarea', 'Come arrivare', 'Es. Vaporetto linea 2, fermata San Giorgio' ),
 			'ac_maps'      => array( 'url', 'Link Google Maps', 'Vuoto = generato dall\'indirizzo.' ),
+			'ac_lat'       => array( 'text', 'Latitudine', 'Per la mappa dei luoghi, es. 45.4315 (si trova con Concerti → Mappa luoghi).' ),
+			'ac_lng'       => array( 'text', 'Longitudine', 'Es. 12.3436' ),
 			'ac_img'       => array( 'image', 'Immagine', '' ),
 		),
 	);

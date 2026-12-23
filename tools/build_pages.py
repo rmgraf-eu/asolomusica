@@ -215,6 +215,7 @@ pages["rassegne"] = doc(
     section(stats([("23", "rassegne e festival"), ("900+", "concerti dal 2017"), ("170+", "luoghi in tutto il Veneto")])),
     section(img("/wp-content/uploads/2026/12/mappa-rassegne.png", "Mappa del Veneto con le città delle rassegne di Asolo Musica", "am-map-rassegne")),
     section(h("Tutte le rassegne"), shortcode("[rassegne]")),
+    section(h("I luoghi sulla mappa"), shortcode('[mappa_luoghi]')),
     section(h("Prossimi concerti", anchor="prossimi-concerti"),
             shortcode('[concerti vista="elenco" limite="6" filtri="no" selettore="no" vuoto="Il nuovo programma sarà pubblicato a breve."]'),
             buttons(button("Calendario completo", "/calendario/"))),
