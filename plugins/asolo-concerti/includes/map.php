@@ -116,6 +116,7 @@ function ac_map_assets() {
 		.ac-map{margin:2rem 0}
 		.ac-map.is-auto .ac-map-cover{min-height:var(--ac-map-h,560px);display:flex;flex-direction:column;align-items:center;justify-content:center}
 		.ac-map.is-auto .ac-map-cover>*{display:none}
+		.ac-map.is-auto .ac-map-cover::after{content:"Caricamento della mappa…";font-size:.9rem;opacity:.7}
 		.ac-map-cover{background:var(--ivory,#f6f1e7);border:1px solid var(--line,#e5dccb);border-radius:var(--radius,14px);padding:2.4rem;text-align:center}
 		.ac-map-cover p{max-width:560px;margin:0 auto 1.2rem}
 		.ac-map-note{font-size:.8rem;opacity:.7;margin-top:1rem!important}
@@ -173,7 +174,7 @@ function ac_map_assets() {
 						}
 						sel.addEventListener('change', draw);
 						draw();
-					}).catch(function(){ box.classList.remove('is-auto'); btn.disabled = false; btn.textContent = 'Riprova'; });
+					}).catch(function(e){ if (window.console) console.error('Mappa dei luoghi:', e); box.classList.remove('is-auto'); btn.disabled = false; btn.textContent = 'Riprova'; });
 				});
 				// Mappa già aperta: si carica dopo il resto della pagina, quando è visibile.
 				if (box.classList.contains('is-auto')) {
@@ -182,7 +183,9 @@ function ac_map_assets() {
 						var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); btn.click(); } }, {rootMargin: '300px'});
 						io.observe(box);
 					};
-					if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+					// Al caricamento completo della pagina, o comunque dopo un secondo e mezzo (alcuni servizi esterni lo ritardano).
+					var started = false, once = function(){ if (!started) { started = true; start(); } };
+					if (document.readyState === 'complete') once(); else { window.addEventListener('load', once); setTimeout(once, 1500); }
 				}
 			});
 		})();
