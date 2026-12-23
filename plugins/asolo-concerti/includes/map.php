@@ -117,6 +117,7 @@ function ac_map_assets() {
 		.ac-map.is-auto .ac-map-cover{min-height:var(--ac-map-h,560px);display:flex;flex-direction:column;align-items:center;justify-content:center}
 		.ac-map.is-auto .ac-map-cover>*{display:none}
 		.ac-map.is-auto .ac-map-cover::after{content:"Caricamento della mappa…";font-size:.9rem;opacity:.7}
+		.ac-map [hidden]{display:none!important}
 		.ac-map-cover{background:var(--ivory,#f6f1e7);border:1px solid var(--line,#e5dccb);border-radius:var(--radius,14px);padding:2.4rem;text-align:center}
 		.ac-map-cover p{max-width:560px;margin:0 auto 1.2rem}
 		.ac-map-note{font-size:.8rem;opacity:.7;margin-top:1rem!important}
@@ -147,7 +148,7 @@ function ac_map_assets() {
 					var lib = cfg.js.reduce(function(p, src){ return p.then(function(){ return window.L && (src.indexOf('markercluster') < 0 || L.markerClusterGroup) ? null : load('script', {src: src + '?ver=' + cfg.v}); }); }, Promise.resolve());
 					Promise.all([lib, fetch(cfg.ajax).then(function(r){ return r.json(); })].concat(assets)).then(function(res){
 						var data = res[1] && res[1].data ? res[1].data : {luoghi:[], rassegne:{}};
-						box.querySelector('.ac-map-cover').hidden = true;
+						box.querySelector('.ac-map-cover').hidden = true; box.classList.remove('is-auto');
 						var ui = box.querySelector('.ac-map-ui'), canvas = box.querySelector('.ac-map-canvas'), sel = ui.querySelector('select'), count = ui.querySelector('.ac-map-count');
 						ui.hidden = false; canvas.hidden = false;
 						Object.keys(data.rassegne).forEach(function(k){ var o = document.createElement('option'); o.value = k; o.textContent = data.rassegne[k]; sel.appendChild(o); });
